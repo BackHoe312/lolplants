@@ -61,6 +61,7 @@ function EditorReady({ data, notice, onCloseNotice }: { data: GameData; notice?:
   const [ping, setPing] = useState<{ screen: Vec2; unit: Vec2 } | null>(null)
   const [textAt, setTextAt] = useState<{ screen: Vec2; unit: Vec2; editId?: string } | null>(null)
   const [help, setHelp] = useState(false)
+  const [panelOpen, setPanelOpen] = useState(true)
   const [menu, setMenu] = useState(false)
   const [toast, setToast] = useState('')
   const stage = useRef<{ stage: Konva.Stage | null; vp: Viewport | null }>({ stage: null, vp: null })
@@ -216,9 +217,12 @@ function EditorReady({ data, notice, onCloseNotice }: { data: GameData; notice?:
             onDropFiles={onDropFiles}
           />
           {ping && <PingMenu {...ping} onClose={() => setPing(null)} />}
+          <button className="panel-toggle" onClick={() => setPanelOpen(!panelOpen)} title={panelOpen ? '사이드 창 숨기기' : '사이드 창 보이기'}>
+            {panelOpen ? '▶' : '◀'}
+          </button>
           {textAt && <TextInput key={textAt.editId ?? `${textAt.unit.x},${textAt.unit.y}`} {...textAt} onClose={() => setTextAt(null)} />}
         </div>
-        {selectedToken ? (
+        {!panelOpen ? null : selectedToken ? (
           <ChampionPanel
             token={selectedToken}
             data={data}
