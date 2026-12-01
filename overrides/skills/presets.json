@@ -1,0 +1,12 @@
+{
+  "_note": "챔피언 id → 슬롯 → 스킬 모양 프리셋. 주요 궁극기·CC기부터 추가한다.",
+  "Malphite": { "R": { "type": "circle", "radius": 325 } },
+  "Amumu": { "R": { "type": "circle", "radius": 550 } },
+  "Orianna": { "R": { "type": "circle", "radius": 415 } },
+  "Leona": { "R": { "type": "circle", "radius": 325 } },
+  "Ezreal": { "Q": { "type": "line", "length": 1200, "width": 120 }, "R": { "type": "line", "length": 5000, "width": 320 } },
+  "Ashe": { "R": { "type": "line", "length": 5000, "width": 260 } },
+  "Morgana": { "Q": { "type": "line", "length": 1300, "width": 140 } },
+  "Annie": { "W": { "type": "cone", "length": 600, "angle": 50 } },
+  "Jinx": { "R": { "type": "line", "length": 5000, "width": 280 } }
+}

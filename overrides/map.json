@@ -1,0 +1,483 @@
+{
+ "_note": "좌표는 인게임 유닛. 공개 자료 기반 근사치이며 실측으로 보정할 것.",
+ "structures": [
+  {
+   "id": "blue-top-t1",
+   "type": "turret",
+   "team": "blue",
+   "lane": "top",
+   "pos": {
+    "x": 981,
+    "y": 10441
+   }
+  },
+  {
+   "id": "blue-top-t2",
+   "type": "turret",
+   "team": "blue",
+   "lane": "top",
+   "pos": {
+    "x": 1512,
+    "y": 6699
+   }
+  },
+  {
+   "id": "blue-top-t3",
+   "type": "turret",
+   "team": "blue",
+   "lane": "top",
+   "pos": {
+    "x": 1169,
+    "y": 4287
+   }
+  },
+  {
+   "id": "blue-mid-t1",
+   "type": "turret",
+   "team": "blue",
+   "lane": "mid",
+   "pos": {
+    "x": 5846,
+    "y": 6396
+   }
+  },
+  {
+   "id": "blue-mid-t2",
+   "type": "turret",
+   "team": "blue",
+   "lane": "mid",
+   "pos": {
+    "x": 5048,
+    "y": 4812
+   }
+  },
+  {
+   "id": "blue-mid-t3",
+   "type": "turret",
+   "team": "blue",
+   "lane": "mid",
+   "pos": {
+    "x": 3651,
+    "y": 3696
+   }
+  },
+  {
+   "id": "blue-bot-t1",
+   "type": "turret",
+   "team": "blue",
+   "lane": "bot",
+   "pos": {
+    "x": 10504,
+    "y": 1029
+   }
+  },
+  {
+   "id": "blue-bot-t2",
+   "type": "turret",
+   "team": "blue",
+   "lane": "bot",
+   "pos": {
+    "x": 6919,
+    "y": 1483
+   }
+  },
+  {
+   "id": "blue-bot-t3",
+   "type": "turret",
+   "team": "blue",
+   "lane": "bot",
+   "pos": {
+    "x": 4281,
+    "y": 1253
+   }
+  },
+  {
+   "id": "red-top-t1",
+   "type": "turret",
+   "team": "red",
+   "lane": "top",
+   "pos": {
+    "x": 4318,
+    "y": 13875
+   }
+  },
+  {
+   "id": "red-top-t2",
+   "type": "turret",
+   "team": "red",
+   "lane": "top",
+   "pos": {
+    "x": 7943,
+    "y": 13411
+   }
+  },
+  {
+   "id": "red-top-t3",
+   "type": "turret",
+   "team": "red",
+   "lane": "top",
+   "pos": {
+    "x": 10481,
+    "y": 13650
+   }
+  },
+  {
+   "id": "red-mid-t1",
+   "type": "turret",
+   "team": "red",
+   "lane": "mid",
+   "pos": {
+    "x": 8955,
+    "y": 8510
+   }
+  },
+  {
+   "id": "red-mid-t2",
+   "type": "turret",
+   "team": "red",
+   "lane": "mid",
+   "pos": {
+    "x": 9767,
+    "y": 10113
+   }
+  },
+  {
+   "id": "red-mid-t3",
+   "type": "turret",
+   "team": "red",
+   "lane": "mid",
+   "pos": {
+    "x": 11134,
+    "y": 11207
+   }
+  },
+  {
+   "id": "red-bot-t1",
+   "type": "turret",
+   "team": "red",
+   "lane": "bot",
+   "pos": {
+    "x": 13866,
+    "y": 4505
+   }
+  },
+  {
+   "id": "red-bot-t2",
+   "type": "turret",
+   "team": "red",
+   "lane": "bot",
+   "pos": {
+    "x": 13327,
+    "y": 8226
+   }
+  },
+  {
+   "id": "red-bot-t3",
+   "type": "turret",
+   "team": "red",
+   "lane": "bot",
+   "pos": {
+    "x": 13624,
+    "y": 10572
+   }
+  },
+  {
+   "id": "blue-top-inhib",
+   "type": "inhibitor",
+   "team": "blue",
+   "lane": "top",
+   "pos": {
+    "x": 1171,
+    "y": 3571
+   }
+  },
+  {
+   "id": "blue-mid-inhib",
+   "type": "inhibitor",
+   "team": "blue",
+   "lane": "mid",
+   "pos": {
+    "x": 3203,
+    "y": 3208
+   }
+  },
+  {
+   "id": "blue-bot-inhib",
+   "type": "inhibitor",
+   "team": "blue",
+   "lane": "bot",
+   "pos": {
+    "x": 3452,
+    "y": 1236
+   }
+  },
+  {
+   "id": "red-top-inhib",
+   "type": "inhibitor",
+   "team": "red",
+   "lane": "top",
+   "pos": {
+    "x": 11261,
+    "y": 13676
+   }
+  },
+  {
+   "id": "red-mid-inhib",
+   "type": "inhibitor",
+   "team": "red",
+   "lane": "mid",
+   "pos": {
+    "x": 11598,
+    "y": 11667
+   }
+  },
+  {
+   "id": "red-bot-inhib",
+   "type": "inhibitor",
+   "team": "red",
+   "lane": "bot",
+   "pos": {
+    "x": 13604,
+    "y": 11316
+   }
+  },
+  {
+   "id": "blue-nexus-t1",
+   "type": "turret",
+   "team": "blue",
+   "pos": {
+    "x": 1748,
+    "y": 2270
+   }
+  },
+  {
+   "id": "blue-nexus-t2",
+   "type": "turret",
+   "team": "blue",
+   "pos": {
+    "x": 2177,
+    "y": 1807
+   }
+  },
+  {
+   "id": "red-nexus-t1",
+   "type": "turret",
+   "team": "red",
+   "pos": {
+    "x": 12611,
+    "y": 13084
+   }
+  },
+  {
+   "id": "red-nexus-t2",
+   "type": "turret",
+   "team": "red",
+   "pos": {
+    "x": 13052,
+    "y": 12612
+   }
+  },
+  {
+   "id": "blue-nexus",
+   "type": "nexus",
+   "team": "blue",
+   "pos": {
+    "x": 1551,
+    "y": 1659
+   }
+  },
+  {
+   "id": "red-nexus",
+   "type": "nexus",
+   "team": "red",
+   "pos": {
+    "x": 13325,
+    "y": 13295
+   }
+  }
+ ],
+ "objectives": [
+  {
+   "id": "dragon",
+   "type": "dragon",
+   "pos": {
+    "x": 9866,
+    "y": 4414
+   }
+  },
+  {
+   "id": "baron",
+   "type": "baron",
+   "pos": {
+    "x": 5007,
+    "y": 10471
+   }
+  },
+  {
+   "id": "grubs",
+   "type": "grubs",
+   "pos": {
+    "x": 5007,
+    "y": 10471
+   }
+  },
+  {
+   "id": "scuttle-bot",
+   "type": "camp",
+   "pos": {
+    "x": 10500,
+    "y": 5170
+   }
+  },
+  {
+   "id": "scuttle-top",
+   "type": "camp",
+   "pos": {
+    "x": 4400,
+    "y": 9600
+   }
+  },
+  {
+   "id": "blue-blue-buff",
+   "type": "camp",
+   "pos": {
+    "x": 3821,
+    "y": 8101
+   }
+  },
+  {
+   "id": "red-blue-buff",
+   "type": "camp",
+   "pos": {
+    "x": 11049,
+    "y": 6769
+   }
+  },
+  {
+   "id": "blue-gromp",
+   "type": "camp",
+   "pos": {
+    "x": 2288,
+    "y": 8448
+   }
+  },
+  {
+   "id": "red-gromp",
+   "type": "camp",
+   "pos": {
+    "x": 12582,
+    "y": 6422
+   }
+  },
+  {
+   "id": "blue-wolves",
+   "type": "camp",
+   "pos": {
+    "x": 3780,
+    "y": 6443
+   }
+  },
+  {
+   "id": "red-wolves",
+   "type": "camp",
+   "pos": {
+    "x": 11090,
+    "y": 8427
+   }
+  },
+  {
+   "id": "blue-raptors",
+   "type": "camp",
+   "pos": {
+    "x": 7101,
+    "y": 5481
+   }
+  },
+  {
+   "id": "red-raptors",
+   "type": "camp",
+   "pos": {
+    "x": 7769,
+    "y": 9389
+   }
+  },
+  {
+   "id": "blue-red-buff",
+   "type": "camp",
+   "pos": {
+    "x": 7762,
+    "y": 4011
+   }
+  },
+  {
+   "id": "red-red-buff",
+   "type": "camp",
+   "pos": {
+    "x": 7108,
+    "y": 10859
+   }
+  },
+  {
+   "id": "blue-krugs",
+   "type": "camp",
+   "pos": {
+    "x": 8394,
+    "y": 2641
+   }
+  },
+  {
+   "id": "red-krugs",
+   "type": "camp",
+   "pos": {
+    "x": 6476,
+    "y": 12229
+   }
+  }
+ ],
+ "defaultTokenPos": {
+  "blue": {
+   "top": {
+    "x": 1800,
+    "y": 12000
+   },
+   "jungle": {
+    "x": 3800,
+    "y": 7200
+   },
+   "mid": {
+    "x": 6400,
+    "y": 6400
+   },
+   "bot": {
+    "x": 11800,
+    "y": 1700
+   },
+   "support": {
+    "x": 12300,
+    "y": 2300
+   }
+  },
+  "red": {
+   "top": {
+    "x": 2700,
+    "y": 12900
+   },
+   "jungle": {
+    "x": 11070,
+    "y": 7670
+   },
+   "mid": {
+    "x": 8470,
+    "y": 8470
+   },
+   "bot": {
+    "x": 12900,
+    "y": 2700
+   },
+   "support": {
+    "x": 13000,
+    "y": 3400
+   }
+  }
+ }
+}

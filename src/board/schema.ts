@@ -1,0 +1,78 @@
+import { z } from 'zod'
+import { PartialStats, Role, SkillShape, SkillSlot, Team, Vec2, WardType, ROLES, TEAMS, type MapData } from '../data/schema'
+
+export const SCHEMA_VERSION = 1
+
+export const ChampionToken = z.object({
+  id: z.string(),
+  team: Team,
+  role: Role,
+  championId: z.string().nullable(),
+  pos: Vec2,
+  level: z.number().int().min(1).max(18),
+  items: z.array(z.number().int().nullable()).length(6),
+  bonusStats: PartialStats,
+  showAttackRange: z.boolean(),
+})
+export type ChampionToken = z.infer<typeof ChampionToken>
+
+const id = z.string().min(1)
+export const SkillElement = z.object({
+  id, kind: z.literal('skill'), tokenId: z.string(), championId: z.string(), slot: SkillSlot,
+  shape: SkillShape, pos: Vec2, rotation: z.number(),
+})
+export const WardElement = z.object({ id, kind: z.literal('ward'), wardType: WardType, team: Team, pos: Vec2 })
+export const PingType = z.enum(['missing', 'danger', 'onMyWay', 'retreat', 'assist'])
+export type PingType = z.infer<typeof PingType>
+export const PingElement = z.object({ id, kind: z.literal('ping'), pingType: PingType, pos: Vec2 })
+export const StrokeElement = z.object({ id, kind: z.literal('stroke'), points: z.array(z.number()), color: z.string(), width: z.number() })
+export const ArrowElement = z.object({ id, kind: z.literal('arrow'), from: Vec2, to: Vec2, color: z.string(), width: z.number() })
+export const TextElement = z.object({ id, kind: z.literal('text'), pos: Vec2, text: z.string(), color: z.string(), size: z.number() })
+
+export const BoardElement = z.discriminatedUnion('kind', [SkillElement, WardElement, PingElement, StrokeElement, ArrowElement, TextElement])
+export type BoardElement = z.infer<typeof BoardElement>
+export type ElementOf<K extends BoardElement['kind']> = Extract<BoardElement, { kind: K }>
+
+export const MapState = z.object({ destroyed: z.array(z.string()), showTurretRange: z.boolean() })
+
+export const BoardDoc = z.object({
+  schemaVersion: z.literal(SCHEMA_VERSION),
+  id: z.string(),
+  title: z.string(),
+  patch: z.string(),
+  createdAt: z.number(),
+  updatedAt: z.number(),
+  tokens: z.array(ChampionToken).length(10),
+  elements: z.array(BoardElement),
+  map: MapState,
+})
+export type BoardDoc = z.infer<typeof BoardDoc>
+
+export const newId = () => crypto.randomUUID()
+
+export function createEmptyBoard(map: MapData, patch: string, title = '새 보드'): BoardDoc {
+  const now = Date.now()
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    id: newId(),
+    title,
+    patch,
+    createdAt: now,
+    updatedAt: now,
+    tokens: TEAMS.flatMap((team) =>
+      ROLES.map((role) => ({
+        id: `${team}-${role}`,
+        team,
+        role,
+        championId: null,
+        pos: { ...map.defaultTokenPos[team][role] },
+        level: 1,
+        items: [null, null, null, null, null, null],
+        bonusStats: {},
+        showAttackRange: false,
+      })),
+    ),
+    elements: [],
+    map: { destroyed: [], showTurretRange: false },
+  }
+}

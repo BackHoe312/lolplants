@@ -385,30 +385,30 @@ const migrations: Record<number, (old: unknown) => unknown> = {
 
 ### 0단계: 데이터 기반
 
-- [ ] Vite + React + TypeScript 프로젝트, 해시 라우터, GitHub Pages 배포 워크플로
-- [ ] 정적 데이터 타입 + zod 스키마 (`src/data/schema.ts`)
-- [ ] `scripts/fetch-patch.ts`: Data Dragon ko\_KR → champions·items.json, 초성 searchKeys 생성, overrides 병합
-- [ ] 패치 감지 → 자동 PR GitHub Actions
+- [x] Vite + React + TypeScript 프로젝트, 해시 라우터, GitHub Pages 배포 워크플로
+- [x] 정적 데이터 타입 + zod 스키마 (`src/data/schema.ts`)
+- [x] `scripts/fetch-patch.ts`: Data Dragon ko\_KR → champions·items.json, 초성 searchKeys 생성, overrides 병합
+- [x] 패치 감지 → 자동 PR GitHub Actions
 - [ ] `rules.json` 작성 (위키에서 값 확인)
 - [ ] 벡터 맵 SVG 제작 + `map.json` 구조물·오브젝트·기본 토큰 좌표
 
 ### 1단계: MVP 보드
 
-- [ ] `BoardDoc` 타입·zod 스키마, `createEmptyBoard()`
-- [ ] 보드 스토어 (`apply`, undo/redo, transient) + 단위 테스트
-- [ ] 캔버스: 맵 레이어, 좌표 변환, 줌·팬
-- [ ] 챔피언 토큰 10개, 드래그 이동, `SearchPicker`(이름·초성·영문 검색)
-- [ ] 포탑 사거리·파괴 토글, 와드, 핑(휠 메뉴)
-- [ ] 펜·지우개·화살표·텍스트, 선택·삭제, 단축키
-- [ ] 직렬화·마이그레이션, IndexedDB 자동 저장, 내 보드 목록
-- [ ] 파일 저장·불러오기, 링크 공유, PNG 저장
-- [ ] Riot 고지 하단 표시
+- [x] `BoardDoc` 타입·zod 스키마, `createEmptyBoard()`
+- [x] 보드 스토어 (`apply`, undo/redo, transient) + 단위 테스트
+- [x] 캔버스: 맵 레이어, 좌표 변환, 줌·팬
+- [x] 챔피언 토큰 10개, 드래그 이동, `SearchPicker`(이름·초성·영문 검색)
+- [x] 포탑 사거리·파괴 토글, 와드, 핑(휠 메뉴)
+- [x] 펜·지우개·화살표·텍스트, 선택·삭제, 단축키
+- [x] 직렬화·마이그레이션, IndexedDB 자동 저장, 내 보드 목록
+- [x] 파일 저장·불러오기, 링크 공유, PNG 저장
+- [x] Riot 고지 하단 표시
 
 **1단계 완료 기준**: 링크 하나로 다른 기기에서 같은 보드가 재현되고, 친구가 실제 한타 하나를 이걸로 설명할 수 있음.
 
 ### 2단계: 스펙·계산
 
 - [ ] `src/engine` (stats, damage, xp) + 인게임 수치 테스트
-- [ ] 챔피언 패널: 레벨, 아이템 6칸(아이템 검색), 추가 스탯, 스탯 표, 비교
-- [ ] 평타 사거리 원, 스킬 드래그 배치(범용 도형 + 회전·크기)
-- [ ] 패치 불일치 안내 띠
+- [x] 챔피언 패널: 레벨, 아이템 6칸(아이템 검색), 추가 스탯, 스탯 표, 비교
+- [x] 평타 사거리 원, 스킬 드래그 배치(범용 도형 + 회전·크기)
+- [x] 패치 불일치 안내 띠

@@ -1,0 +1,32 @@
+name: Update patch data
+
+on:
+  schedule:
+    - cron: '0 3 * * *' # 매일 12:00 KST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # 새 패치가 없으면 아무것도 바꾸지 않고 끝난다. zod 검증에 실패하면 여기서 실패한다.
+      - run: node scripts/fetch-patch.ts
+      - id: patch
+        run: echo "version=$(node -p "require('./public/data/rules.json').patch")" >> "$GITHUB_OUTPUT"
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          branch: data/patch-update
+          commit-message: 'data: 패치 ${{ steps.patch.outputs.version }} 데이터 갱신'
+          title: 'data: 패치 ${{ steps.patch.outputs.version }} 데이터 갱신'
+          body: Data Dragon 새 패치를 감지해 `public/data/`를 다시 생성했습니다. 확인 후 합쳐 주세요.
+          add-paths: public/data

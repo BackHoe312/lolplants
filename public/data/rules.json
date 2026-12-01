@@ -1,0 +1,1 @@
+{"patch":"16.23.1","mapSize":14870,"maxLevel":18,"xpToLevel":[0,0,280,660,1140,1720,2400,3180,4060,5040,6120,7300,8580,9960,11440,13020,14700,16480,18360],"turretRange":750,"wardRadius":{"stealth":900,"control":900,"farsight":500},"attackSpeedCap":2.5,"moveSpeedCaps":{"highThreshold":490,"highRatio":0.5,"midThreshold":415,"midRatio":0.8,"lowThreshold":220,"lowRatio":0.5}}

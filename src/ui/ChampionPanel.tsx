@@ -1,0 +1,161 @@
+import { useMemo, useState } from 'react'
+import { setBonusStats, setItem, setLevel, toggleAttackRange } from '../board/actions'
+import type { ChampionToken } from '../board/schema'
+import { useBoard } from '../board/store'
+import type { GameData } from '../data/load'
+import { STAT_KEYS, type StatKey } from '../data/schema'
+import { compare } from '../engine/damage'
+import { computeStats, type ComputedStats } from '../engine/stats'
+
+const STAT_LABEL: Record<StatKey, string> = {
+  hp: '체력', mp: '마나', ad: '공격력', ap: '주문력', armor: '방어력', mr: '마법 저항력',
+  attackSpeedPct: '공격 속도 %', critChance: '치명타 %', abilityHaste: '스킬 가속',
+  moveSpeedFlat: '이동 속도', moveSpeedPct: '이동 속도 %', lethality: '물리 관통력', armorPenPct: '방어구 관통 %',
+  magicPenFlat: '마법 관통력', magicPenPct: '마법 관통 %', attackRange: '사거리',
+}
+
+const ROLE_KO = { top: '탑', jungle: '정글', mid: '미드', bot: '원딜', support: '서폿' } as const
+const fmt = (n: number, d = 0) => (Math.round(n * 10 ** d) / 10 ** d).toLocaleString('ko-KR')
+
+function statRows(s: ComputedStats): [string, string][] {
+  return [
+    ['체력', fmt(s.hp)],
+    ['마나', fmt(s.mp)],
+    ['공격력', fmt(s.ad)],
+    ['주문력', fmt(s.ap)],
+    ['방어력', fmt(s.armor)],
+    ['마법 저항력', fmt(s.mr)],
+    ['공격 속도', fmt(s.attackSpeed, 3)],
+    ['사거리', fmt(s.attackRange)],
+    ['이동 속도', fmt(s.moveSpeed)],
+    ['스킬 가속', fmt(s.abilityHaste)],
+    ['치명타', `${fmt(s.critChance * 100)}%`],
+  ]
+}
+
+interface Props {
+  token: ChampionToken
+  data: GameData
+  onChangeChampion(): void
+  onPickItem(slot: number): void
+}
+
+export function ChampionPanel({ token, data, onChangeChampion, onPickItem }: Props) {
+  const tokens = useBoard((s) => s.doc!.tokens)
+  const champ = data.champions[token.championId!]
+  const stats = useMemo(() => computeStats(token, champ, data.items, data.rules), [token, champ, data])
+  const others = tokens.filter((t) => t.id !== token.id && t.championId && data.champions[t.championId])
+  const [targetId, setTargetId] = useState<string>('')
+  const target = others.find((t) => t.id === targetId)
+  const vs = target && compare(stats, computeStats(target, data.champions[target.championId!], data.items, data.rules))
+
+  return (
+    <aside className="panel">
+      <div className="panel-head">
+        <img src={champ.image} alt="" className={`portrait ${token.team}`} />
+        <div>
+          <div className="champ-name">{champ.nameKo}</div>
+          <div className="muted">
+            {token.team === 'blue' ? '블루' : '레드'} · {ROLE_KO[token.role]}
+          </div>
+        </div>
+        <button onClick={onChangeChampion}>교체</button>
+      </div>
+
+      <label className="row">
+        레벨 <strong>{token.level}</strong>
+        <input type="range" min={1} max={18} value={token.level} onChange={(e) => setLevel(token.id, Number(e.target.value))} />
+      </label>
+
+      <h4>아이템</h4>
+      <div className="items">
+        {token.items.map((id, slot) => {
+          const item = id != null ? data.items[id] : undefined
+          return (
+            <button
+              key={slot}
+              className="item-slot"
+              title={item ? `${item.nameKo} (${item.gold}골드)\n\n${item.descriptionKo}\n\n우클릭: 비우기` : '아이템 선택'}
+              onClick={() => onPickItem(slot)}
+              onContextMenu={(e) => {
+                e.preventDefault()
+                if (item) setItem(token.id, slot, null)
+              }}
+            >
+              {item ? <img src={item.image} alt={item.nameKo} /> : '+'}
+            </button>
+          )
+        })}
+      </div>
+
+      <h4>스킬 (맵으로 끌어다 놓기)</h4>
+      <div className="skills">
+        {champ.spells.map((sp) => (
+          <img
+            key={sp.slot}
+            src={sp.image}
+            alt={sp.slot}
+            title={`${sp.slot} · ${sp.nameKo}${sp.range ? ` (사거리 ${sp.range})` : ''}`}
+            draggable
+            onDragStart={(e) => e.dataTransfer.setData('application/x-lolplants-skill', JSON.stringify({ tokenId: token.id, slot: sp.slot }))}
+          />
+        ))}
+      </div>
+
+      <label className="row">
+        <input type="checkbox" checked={token.showAttackRange} onChange={() => toggleAttackRange(token.id)} /> 평타 사거리 표시
+      </label>
+
+      <h4>스탯</h4>
+      <table className="stats">
+        <tbody>
+          {statRows(stats).map(([k, v]) => (
+            <tr key={k}>
+              <th>{k}</th>
+              <td>{v}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <details>
+        <summary>추가 스탯 (룬·스택·버프)</summary>
+        <div className="bonus">
+          {STAT_KEYS.map((k) => {
+            const pct = k === 'critChance' ? 100 : 1
+            const value = (token.bonusStats[k] ?? 0) * pct
+            return (
+              <label key={`${token.id}-${k}-${value}`}>
+                {STAT_LABEL[k]}
+                <input
+                  type="number"
+                  defaultValue={value || ''}
+                  onBlur={(e) => {
+                    const v = Number(e.target.value) / pct
+                    if (Number.isFinite(v) && v !== (token.bonusStats[k] ?? 0)) setBonusStats(token.id, { [k]: v })
+                  }}
+                />
+              </label>
+            )
+          })}
+        </div>
+      </details>
+
+      <h4>비교</h4>
+      <select value={targetId} onChange={(e) => setTargetId(e.target.value)}>
+        <option value="">대상 챔피언 선택</option>
+        {others.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.team === 'blue' ? '블루' : '레드'} {ROLE_KO[t.role]} · {data.champions[t.championId!].nameKo}
+          </option>
+        ))}
+      </select>
+      {vs && (
+        <p className="compare">
+          {champ.nameKo}의 물리 피해는 <strong>{fmt(vs.physicalTakenPct, 1)}%</strong>, 마법 피해는{' '}
+          <strong>{fmt(vs.magicTakenPct, 1)}%</strong>가 {data.champions[target!.championId!].nameKo}에게 들어갑니다.
+        </p>
+      )}
+    </aside>
+  )
+}
