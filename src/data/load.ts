@@ -12,7 +12,9 @@ export interface GameData {
 }
 
 const fetchJson = async <T,>(name: string, schema: z.ZodType<T>): Promise<T> => {
-  const res = await fetch(`${import.meta.env.BASE_URL}data/${name}`)
+  // GitHub Pages 는 JSON 을 10분 캐시한다. 배포 직후 새 코드 + 캐시된 옛 데이터로 검증이 깨지지 않게
+  // 매번 서버에 최신인지 확인한다 (바뀌지 않았으면 304 라 비용은 작다)
+  const res = await fetch(`${import.meta.env.BASE_URL}data/${name}`, { cache: 'no-cache' })
   if (!res.ok) throw new Error(`${name} 을(를) 불러오지 못했습니다 (${res.status})`)
   return schema.parse(await res.json())
 }
