@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { setBonusStats, setItem, setLevel, toggleAttackRange } from '../board/actions'
+import { setBonusStats, setItem, setLevel } from '../board/actions'
 import type { ChampionToken } from '../board/schema'
 import { useBoard } from '../board/store'
 import type { GameData } from '../data/load'
@@ -87,24 +87,6 @@ export function ChampionPanel({ token, data, onChangeChampion, onPickItem }: Pro
           )
         })}
       </div>
-
-      <h4>스킬 (맵으로 끌어다 놓기)</h4>
-      <div className="skills">
-        {champ.spells.map((sp) => (
-          <img
-            key={sp.slot}
-            src={sp.image}
-            alt={sp.slot}
-            title={`${sp.slot} · ${sp.nameKo}${sp.range ? ` (사거리 ${sp.range})` : ''}`}
-            draggable
-            onDragStart={(e) => e.dataTransfer.setData('application/x-lolplants-skill', JSON.stringify({ tokenId: token.id, slot: sp.slot }))}
-          />
-        ))}
-      </div>
-
-      <label className="row">
-        <input type="checkbox" checked={token.showAttackRange} onChange={() => toggleAttackRange(token.id)} /> 평타 사거리 표시
-      </label>
 
       <h4>스탯</h4>
       <table className="stats">

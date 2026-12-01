@@ -79,6 +79,7 @@ footer { font-size: 11px; color: var(--muted); padding: 6px 12px; border-top: 1p
 .pick span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .pick.active { border-color: var(--accent); background: #2b2416; }
 
+.text-input { position: absolute; z-index: 30; transform: translateY(-50%); min-width: 160px; font: 700 18px inherit; font-family: inherit; background: #000a; border: 1px dashed var(--accent); border-radius: 4px; padding: 2px 6px; resize: none; outline: none; text-shadow: 0 0 4px #000; }
 .ping-backdrop { position: absolute; inset: 0; z-index: 30; }
 .ping-btn { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; color: #111; border-radius: 10px; padding: 4px 8px; font-size: 11px; }
 .ping-btn b { font-size: 18px; }

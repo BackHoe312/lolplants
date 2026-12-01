@@ -40,7 +40,7 @@ export function SearchPicker({ title, options, onPick, onClose }: { title: strin
         }}
         onKeyDown={onKey}
       />
-      <div className="picker-grid" style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }}>
+      <div className="picker-grid" style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))` }}>
         {filtered.map((o, i) => (
           <button key={o.key} className={i === cur ? 'pick active' : 'pick'} title={o.hint ?? o.label} onClick={() => onPick(o.key)}>
             <img src={o.image} alt="" loading="lazy" />

@@ -19,9 +19,6 @@ export const setItem = (tokenId: string, slot: number, itemId: number | null) =>
   apply('아이템 변경', (d) => void (token(d, tokenId).items[slot] = itemId))
 export const setBonusStats = (tokenId: string, partial: PartialStats) =>
   apply('추가 스탯 변경', (d) => void Object.assign(token(d, tokenId).bonusStats, partial))
-export const toggleAttackRange = (tokenId: string) =>
-  apply('평타 사거리', (d) => void (token(d, tokenId).showAttackRange = !token(d, tokenId).showAttackRange))
-
 export const addElement = (el: BoardElement) => apply('추가', (d) => void d.elements.push(el))
 export const updateElement = (id: string, partial: Partial<BoardElement>) =>
   apply('수정', (d) => void Object.assign(d.elements.find((e) => e.id === id)!, partial))

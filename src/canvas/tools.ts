@@ -3,7 +3,7 @@ import { newId, type BoardDoc, type BoardElement } from '../board/schema'
 import { useBoard, type Tool } from '../board/store'
 import type { Vec2 } from '../data/schema'
 import { pixelsToUnits, type Viewport } from './coords'
-import { distToSegment, simplify } from './simplify'
+import { simplify } from './simplify'
 
 export type Hit = { type: 'token' | 'element' | 'structure'; id: string } | null
 
@@ -15,6 +15,7 @@ export interface ToolCtx {
   vp: Viewport
   openChampionPicker(tokenId: string): void
   openPingMenu(screen: Vec2, unit: Vec2): void
+  openTextInput(screen: Vec2, unit: Vec2): void
 }
 
 export interface ToolHandler {
@@ -107,20 +108,11 @@ const pen: ToolHandler = {
 }
 
 let erasing = false
+// 펜 획뿐 아니라 화살표·텍스트·와드·핑 등 커서 아래 요소를 모두 지운다
 function eraseAt(c: ToolCtx) {
-  const r = pixelsToUnits(8, c.vp)
-  const doc = store().doc!
-  const ids = doc.elements
-    .filter((e) => {
-      if (e.kind !== 'stroke') return false
-      const p = e.points.length >= 4 ? e.points : [...e.points, ...e.points]
-      for (let i = 0; i + 3 < p.length; i += 2) {
-        if (distToSegment(c.p.x, c.p.y, p[i], p[i + 1], p[i + 2], p[i + 3]) <= r + e.width / 2) return true
-      }
-      return false
-    })
-    .map((e) => e.id)
-  if (ids.length) update((d) => void (d.elements = d.elements.filter((e) => !ids.includes(e.id))))
+  const hit = c.hit
+  if (hit?.type !== 'element') return
+  update((d) => void (d.elements = d.elements.filter((e) => e.id !== hit.id)))
 }
 const eraser: ToolHandler = {
   down(c) {
@@ -164,12 +156,8 @@ const arrow: ToolHandler = {
   },
 }
 
-const text: ToolHandler = {
-  down(c) {
-    const value = window.prompt('텍스트')?.trim()
-    if (value) addElement({ id: newId(), kind: 'text', pos: c.p, text: value, color: store().view.penColor, size: 400 })
-  },
-}
+// 누를 때 열면 이어지는 mousedown 이 포커스를 가져가 입력창이 바로 닫힌다
+const text: ToolHandler = { up: (c) => c.openTextInput(c.screen, c.p) }
 
 const ward: ToolHandler = {
   down(c) {

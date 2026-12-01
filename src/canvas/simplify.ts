@@ -24,11 +24,3 @@ export function simplify(points: number[], tolerance: number): number[] {
   }
   return points.filter((_, i) => keep[i >> 1])
 }
-
-// 점 p 와 선분 ab 사이 거리 (지우개 판정)
-export function distToSegment(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
-  const dx = bx - ax
-  const dy = by - ay
-  const t = dx || dy ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy))) : 0
-  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy))
-}

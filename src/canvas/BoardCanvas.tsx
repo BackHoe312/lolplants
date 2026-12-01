@@ -1,46 +1,40 @@
 import type Konva from 'konva'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Arrow, Circle, Group, Image as KImage, Layer, Line, Rect, Stage, Text, Transformer, Wedge } from 'react-konva'
-import { updateElement } from '../board/actions'
-import type { BoardElement, ChampionToken, ElementOf } from '../board/schema'
+import { Arrow, Circle, Group, Image as KImage, Layer, Line, Rect, Stage, Text } from 'react-konva'
+import type { BoardElement, ChampionToken } from '../board/schema'
 import { useBoard } from '../board/store'
 import type { GameData } from '../data/load'
 import type { Vec2 } from '../data/schema'
-import { computeStats } from '../engine/stats'
 import { fitView, rootTransform, screenToUnit, zoomAt, type Viewport } from './coords'
 import { dispatch, type Hit } from './tools'
 import { PING_STYLE, ROLE_LABEL, TEAM_COLOR, WARD_COLOR } from './styles'
 import { useImage } from './useImage'
 
 const TOKEN_R = 380
+// 페이지와 같은 글꼴 (캔버스 기본 Arial 대신)
+const FONT = getComputedStyle(document.documentElement).fontFamily
+// 맵 이미지 아이콘 크기에 맞춘 클릭 반경 (인게임 유닛)
+const STRUCTURE_R = { turret: 260, inhibitor: 280, nexus: 480 } as const
 
 interface Props {
   data: GameData
   onStage(stage: Konva.Stage | null, vp: Viewport | null): void
   openChampionPicker(tokenId: string): void
   openPingMenu(screen: Vec2, unit: Vec2): void
-  onDropSkill(tokenId: string, slot: string, unit: Vec2): void
+  openTextInput(screen: Vec2, unit: Vec2): void
   onDropFiles(files: FileList): void
 }
 
-// 인게임 좌표(y 위)인 루트 안에서 글자·이미지를 바로 세우는 그룹
-const Upright = (p: { x: number; y: number; children: React.ReactNode }) => (
-  <Group x={p.x} y={p.y} scaleY={-1}>
-    {p.children}
-  </Group>
-)
-
-export function BoardCanvas({ data, onStage, openChampionPicker, openPingMenu, onDropSkill, onDropFiles }: Props) {
+export function BoardCanvas({ data, onStage, openChampionPicker, openPingMenu, openTextInput, onDropFiles }: Props) {
   const doc = useBoard((s) => s.doc)!
   const view = useBoard((s) => s.view)
   const setView = useBoard((s) => s.setView)
   const boxRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<Konva.Stage>(null)
-  const trRef = useRef<Konva.Transformer>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [space, setSpace] = useState(false)
   const panning = useRef<{ start: Vec2; pan: Vec2 } | null>(null)
-  const mapImg = useImage(`${import.meta.env.BASE_URL}map/rift.svg`)
+  const mapImg = useImage(`${import.meta.env.BASE_URL}map/map.jpg`)
   const mapSize = data.rules.mapSize
 
   const vp: Viewport = useMemo(() => ({ ...size, mapSize, zoom: view.zoom, pan: view.pan }), [size, mapSize, view.zoom, view.pan])
@@ -75,15 +69,6 @@ export function BoardCanvas({ data, onStage, openChampionPicker, openPingMenu, o
     }
   }, [])
 
-  // 선택된 스킬에 회전·크기 핸들
-  const selectedSkill = doc.elements.find((e) => e.kind === 'skill' && view.selection.includes(e.id))
-  useEffect(() => {
-    const tr = trRef.current
-    if (!tr) return
-    const node = selectedSkill ? stageRef.current?.findOne((n: Konva.Node) => n.id() === selectedSkill.id) : undefined
-    tr.nodes(node ? [node] : [])
-  }, [selectedSkill, doc])
-
   const hitOf = (target: Konva.Node): Hit => {
     for (let n: Konva.Node | null = target; n; n = n.getParent()) {
       const hit = n.getAttr('hit') as Hit | undefined
@@ -109,7 +94,6 @@ export function BoardCanvas({ data, onStage, openChampionPicker, openPingMenu, o
       return
     }
     if (phase === 'down' && e.evt.button !== 0) return
-    if (phase === 'down' && e.target.getParent()?.className === 'Transformer') return
     dispatch(phase, {
       p: screenToUnit(screen, vp),
       screen,
@@ -118,6 +102,7 @@ export function BoardCanvas({ data, onStage, openChampionPicker, openPingMenu, o
       vp,
       openChampionPicker,
       openPingMenu,
+      openTextInput,
     })
   }
 
@@ -129,12 +114,7 @@ export function BoardCanvas({ data, onStage, openChampionPicker, openPingMenu, o
 
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault()
-    if (e.dataTransfer.files.length) return onDropFiles(e.dataTransfer.files)
-    const skill = e.dataTransfer.getData('application/x-lolplants-skill')
-    if (!skill) return
-    const { tokenId, slot } = JSON.parse(skill)
-    const rect = boxRef.current!.getBoundingClientRect()
-    onDropSkill(tokenId, slot, screenToUnit({ x: e.clientX - rect.left, y: e.clientY - rect.top }, vp))
+    if (e.dataTransfer.files.length) onDropFiles(e.dataTransfer.files)
   }
 
   const t = rootTransform(vp)
@@ -162,37 +142,15 @@ export function BoardCanvas({ data, onStage, openChampionPicker, openPingMenu, o
           </Layer>
           <Layer>
             <Group {...t}>
-              {/* 구조물·오브젝트 (선택 도구로 구조물 클릭 = 파괴 토글) */}
-              {data.map.objectives.map((o) => (
-                <Group key={o.id} listening={false}>
-                  <Circle x={o.pos.x} y={o.pos.y} radius={o.type === 'camp' ? 160 : 420} fill={o.type === 'camp' ? '#4b5d4f' : '#5b4a8a'} opacity={0.8} />
-                  {o.type !== 'camp' && o.id !== 'grubs' && (
-                    <Upright x={o.pos.x} y={o.pos.y}>
-                      <Text text={o.type === 'dragon' ? '용' : '바론·유충'} fontSize={260} fill="#fff" align="center" width={1600} offsetX={800} offsetY={130} />
-                    </Upright>
-                  )}
-                </Group>
-              ))}
+              {/* 맵 이미지에 그려진 포탑·억제기·넥서스 위에 투명 버튼 (클릭 = 파괴 토글) */}
               {data.map.structures.map((s) => {
                 const dead = destroyed.has(s.id)
-                const r = s.type === 'nexus' ? 520 : s.type === 'inhibitor' ? 300 : 230
+                const r = STRUCTURE_R[s.type]
                 return (
-                  <Rect
-                    key={s.id}
-                    hit={{ type: 'structure', id: s.id }}
-                    x={s.pos.x}
-                    y={s.pos.y}
-                    width={r * 2}
-                    height={r * 2}
-                    offsetX={r}
-                    offsetY={r}
-                    rotation={s.type === 'turret' ? 45 : 0}
-                    cornerRadius={s.type === 'turret' ? 0 : r}
-                    fill={dead ? '#444' : TEAM_COLOR[s.team]}
-                    stroke="#111"
-                    strokeWidth={50}
-                    opacity={dead ? 0.5 : 1}
-                  />
+                  <Group key={s.id} x={s.pos.x} y={s.pos.y} hit={{ type: 'structure', id: s.id }}>
+                    <Circle radius={r} fill={dead ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.001)'} stroke={dead ? '#9ca3af' : undefined} strokeWidth={30} />
+                    {dead && <Line points={[-r * 0.6, -r * 0.6, r * 0.6, r * 0.6, 0, 0, -r * 0.6, r * 0.6, r * 0.6, -r * 0.6]} stroke="#e5e7eb" strokeWidth={50} />}
+                  </Group>
                 )
               })}
             </Group>
@@ -211,14 +169,13 @@ export function BoardCanvas({ data, onStage, openChampionPicker, openPingMenu, o
                   <Circle key={e.id} x={e.pos.x} y={e.pos.y} radius={data.rules.wardRadius[e.wardType]} fill={WARD_COLOR[e.wardType]} opacity={0.12} stroke={WARD_COLOR[e.wardType]} strokeWidth={20} />
                 ) : null,
               )}
-              {doc.tokens.map((tk) => <AttackRange key={tk.id} token={tk} data={data} />)}
             </Group>
           </Layer>
           {/* 3. elements, 4. tokens, 5. overlay */}
           <Layer>
             <Group {...t}>
               {doc.elements.map((e) => (
-                <ElementNode key={e.id} el={e} selected={sel.has(e.id)} data={data} />
+                <ElementNode key={e.id} el={e} selected={sel.has(e.id)} />
               ))}
             </Group>
           </Layer>
@@ -227,40 +184,12 @@ export function BoardCanvas({ data, onStage, openChampionPicker, openPingMenu, o
               {doc.tokens.map((tk) => (
                 <TokenNode key={tk.id} token={tk} selected={sel.has(tk.id)} image={tk.championId ? data.champions[tk.championId]?.image : undefined} />
               ))}
-              <Transformer
-                ref={trRef}
-                rotateEnabled
-                keepRatio={selectedSkill?.kind === 'skill' && selectedSkill.shape.type !== 'line'}
-                ignoreStroke
-                onTransformEnd={(e) => selectedSkill?.kind === 'skill' && onSkillTransform(selectedSkill, e.target)}
-              />
             </Group>
           </Layer>
         </Stage>
       )}
     </div>
   )
-}
-
-function onSkillTransform(el: ElementOf<'skill'>, node: Konva.Node) {
-  const sx = Math.abs(node.scaleX())
-  const sy = Math.abs(node.scaleY())
-  node.scale({ x: 1, y: 1 })
-  const s = el.shape
-  const shape =
-    s.type === 'circle'
-      ? { ...s, radius: s.radius * Math.max(sx, sy) }
-      : s.type === 'line'
-        ? { ...s, length: s.length * sx, width: s.width * sy }
-        : { ...s, length: s.length * Math.max(sx, sy) }
-  updateElement(el.id, { shape, rotation: node.rotation(), pos: { x: node.x(), y: node.y() } } as Partial<BoardElement>)
-}
-
-function AttackRange({ token, data }: { token: ChampionToken; data: GameData }) {
-  const champ = token.championId ? data.champions[token.championId] : undefined
-  if (!champ || !token.showAttackRange) return null
-  const range = computeStats(token, champ, data.items, data.rules).attackRange
-  return <Circle x={token.pos.x} y={token.pos.y} radius={range} stroke={TEAM_COLOR[token.team]} strokeWidth={25} dash={[80, 60]} />
 }
 
 function TokenNode({ token, selected, image }: { token: ChampionToken; selected: boolean; image?: string }) {
@@ -280,7 +209,7 @@ function TokenNode({ token, selected, image }: { token: ChampionToken; selected:
   )
 }
 
-function ElementNode({ el, selected, data }: { el: BoardElement; selected: boolean; data: GameData }) {
+function ElementNode({ el, selected }: { el: BoardElement; selected: boolean }) {
   const hit = { type: 'element', id: el.id } as const
   const glow = selected ? { shadowColor: '#fff', shadowBlur: 12, shadowOpacity: 1 } : {}
   switch (el.kind) {
@@ -293,7 +222,7 @@ function ElementNode({ el, selected, data }: { el: BoardElement; selected: boole
     case 'text':
       return (
         <Group x={el.pos.x} y={el.pos.y} scaleY={-1} hit={hit}>
-          <Text text={el.text} fontSize={el.size} fill={el.color} fontStyle="bold" stroke="#000" strokeWidth={el.size / 25} {...glow} />
+          <Text text={el.text} fontSize={el.size} fontFamily={FONT} fill={el.color} fontStyle="bold" lineHeight={1.2} shadowColor="#000" shadowBlur={el.size / 6} shadowOpacity={0.9} {...glow} />
         </Group>
       )
     case 'ward':
@@ -312,21 +241,6 @@ function ElementNode({ el, selected, data }: { el: BoardElement; selected: boole
       )
     }
     case 'skill':
-      return <SkillNode el={el} selected={selected} data={data} />
+      return null // ponytail: 스킬 범위 표시는 당분간 제외. 데이터 모델은 유지
   }
-}
-
-function SkillNode({ el, selected, data }: { el: ElementOf<'skill'>; selected: boolean; data: GameData }) {
-  const spell = data.champions[el.championId]?.spells.find((s) => s.slot === el.slot)
-  const img = useImage(spell?.image)
-  const s = el.shape
-  const style = { fill: '#f97316', opacity: 0.35, stroke: selected ? '#fff' : '#f97316', strokeWidth: 30 }
-  return (
-    <Group id={el.id} x={el.pos.x} y={el.pos.y} rotation={el.rotation} hit={{ type: 'element', id: el.id }}>
-      {s.type === 'circle' && <Circle radius={s.radius} {...style} />}
-      {s.type === 'line' && <Rect x={0} y={-s.width / 2} width={s.length} height={s.width} {...style} />}
-      {s.type === 'cone' && <Wedge radius={s.length} angle={s.angle} rotation={-s.angle / 2} {...style} />}
-      {img && <KImage image={img} x={-120} y={120} width={240} height={240} scaleY={-1} opacity={0.9} />}
-    </Group>
-  )
 }

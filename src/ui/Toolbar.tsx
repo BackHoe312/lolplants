@@ -1,7 +1,5 @@
-import { toggleTurretRange, updateElement } from '../board/actions'
-import type { BoardElement } from '../board/schema'
+import { toggleTurretRange } from '../board/actions'
 import { useBoard, type Tool } from '../board/store'
-import type { SkillShape } from '../data/schema'
 
 const TOOLS: [Tool, string, string][] = [
   ['select', '선택', 'V'],
@@ -14,19 +12,10 @@ const TOOLS: [Tool, string, string][] = [
 ]
 const COLORS = ['#ffe14d', '#ffffff', '#ef4444', '#3b82f6', '#22c55e', '#a855f7']
 
-// 원·직선·부채꼴 전환 시 현재 크기를 최대한 유지한다
-function reshape(s: SkillShape, type: SkillShape['type']): SkillShape {
-  const size = s.type === 'circle' ? s.radius : s.length
-  if (type === 'circle') return { type, radius: s.type === 'circle' ? s.radius : size / 2 }
-  if (type === 'line') return { type, length: s.type === 'circle' ? size * 2 : size, width: 150 }
-  return { type, length: s.type === 'circle' ? size * 2 : size, angle: 60 }
-}
-
 export function Toolbar({ onHelp }: { onHelp(): void }) {
   const view = useBoard((s) => s.view)
   const setView = useBoard((s) => s.setView)
   const showTurretRange = useBoard((s) => s.doc!.map.showTurretRange)
-  const skill = useBoard((s) => s.doc!.elements.find((e) => e.kind === 'skill' && s.view.selection.includes(e.id)))
 
   return (
     <nav className="toolbar">
@@ -62,20 +51,6 @@ export function Toolbar({ onHelp }: { onHelp(): void }) {
             <option value="red">레드</option>
           </select>
         </>
-      )}
-      {skill?.kind === 'skill' && (
-        <div className="shape-box">
-          <span className="small">스킬 모양</span>
-          {(['circle', 'line', 'cone'] as const).map((type) => (
-            <button
-              key={type}
-              className={skill.shape.type === type ? 'active' : ''}
-              onClick={() => updateElement(skill.id, { shape: reshape(skill.shape, type) } as Partial<BoardElement>)}
-            >
-              {{ circle: '원', line: '직선', cone: '부채꼴' }[type]}
-            </button>
-          ))}
-        </div>
       )}
       <label className="small">
         <input type="checkbox" checked={showTurretRange} onChange={toggleTurretRange} /> 포탑 사거리

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { screenToUnit, unitToScreen, zoomAt, type Viewport } from './coords'
-import { distToSegment, simplify } from './simplify'
+import { simplify } from './simplify'
 
 const vp: Viewport = { width: 1000, height: 800, mapSize: 15000, zoom: 2, pan: { x: 30, y: -40 } }
 
@@ -22,5 +22,4 @@ it('확대 시 커서 아래 지점 고정', () => {
 
 it('점 간략화', () => {
   expect(simplify([0, 0, 1, 0.01, 2, 0, 3, 5], 0.5)).toEqual([0, 0, 2, 0, 3, 5])
-  expect(distToSegment(5, 5, 0, 0, 10, 0)).toBe(5)
 })
