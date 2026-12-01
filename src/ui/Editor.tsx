@@ -159,6 +159,12 @@ function EditorReady({ data, notice, onCloseNotice }: { data: GameData; notice?:
   }
 
   const selectedToken = doc.tokens.find((t) => selection.length === 1 && t.id === selection[0] && t.championId && data.champions[t.championId])
+  // 사이드 창을 숨긴 채 챔피언을 고르면 아무 반응이 없어 보이므로 다시 연다
+  const [shownToken, setShownToken] = useState<string>()
+  if (selectedToken?.id !== shownToken) {
+    setShownToken(selectedToken?.id)
+    if (selectedToken) setPanelOpen(true)
+  }
 
   return (
     <div className="editor">
@@ -167,6 +173,12 @@ function EditorReady({ data, notice, onCloseNotice }: { data: GameData; notice?:
           lolplants
         </a>
         <input className="title" value={doc.title} onChange={(e) => setTitle(e.target.value)} aria-label="보드 제목" />
+        <button className={toolbarOpen ? 'on' : ''} onClick={() => setToolbarOpen(!toolbarOpen)} aria-expanded={toolbarOpen} title={toolbarOpen ? '툴바 숨기기' : '툴바 보이기'}>
+          툴바
+        </button>
+        <button className={panelOpen ? 'on' : ''} onClick={() => setPanelOpen(!panelOpen)} aria-expanded={panelOpen} title={panelOpen ? '사이드 창 숨기기' : '사이드 창 보이기'}>
+          사이드 창
+        </button>
         <button disabled={!canUndo} onClick={() => useBoard.getState().undo()} title="실행 취소 (Ctrl/⌘+Z)">
           ↶
         </button>
@@ -218,24 +230,6 @@ function EditorReady({ data, notice, onCloseNotice }: { data: GameData; notice?:
             onDropFiles={onDropFiles}
           />
           {ping && <PingMenu {...ping} onClose={() => setPing(null)} />}
-          <button
-            className="panel-toggle left"
-            onClick={() => setToolbarOpen(!toolbarOpen)}
-            title={toolbarOpen ? '툴바 숨기기' : '툴바 보이기'}
-            aria-label={toolbarOpen ? '툴바 숨기기' : '툴바 보이기'}
-            aria-expanded={toolbarOpen}
-          >
-            {toolbarOpen ? '◀' : '▶'}
-          </button>
-          <button
-            className="panel-toggle"
-            onClick={() => setPanelOpen(!panelOpen)}
-            title={panelOpen ? '사이드 창 숨기기' : '사이드 창 보이기'}
-            aria-label={panelOpen ? '사이드 창 숨기기' : '사이드 창 보이기'}
-            aria-expanded={panelOpen}
-          >
-            {panelOpen ? '▶' : '◀'}
-          </button>
           {textAt && <TextInput key={textAt.editId ?? `${textAt.unit.x},${textAt.unit.y}`} {...textAt} onClose={() => setTextAt(null)} />}
         </div>
         {!panelOpen ? null : selectedToken ? (

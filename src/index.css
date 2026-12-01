@@ -152,11 +152,10 @@ footer { font-size: 11px; color: var(--grey); padding: 6px 12px; border-top: 1px
 .toolbar hr { width: 100%; border: 0; border-top: 1px solid var(--gold-5); margin: 4px 0; }
 .swatches { display: flex; flex-wrap: wrap; gap: 5px; }
 .swatch { width: 22px; height: 22px; padding: 0; border: 1px solid var(--gold-4) !important; border-image: none !important; transform: rotate(45deg) scale(0.8); }
+.topbar button.on { color: var(--gold-1); border-color: var(--gold-2); }
 .swatch.on { outline: 2px solid var(--gold-1); outline-offset: 1px; }
 .canvas-wrap { flex: 1; position: relative; min-width: 0; background: var(--bg); box-shadow: inset 0 0 0 1px var(--gold-5); }
 .canvas-box { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
-.panel-toggle { position: absolute; top: 8px; right: 8px; z-index: 5; padding: 4px 10px; }
-.panel-toggle.left { left: 8px; right: auto; }
 
 /* 오른쪽 챔피언 패널 */
 .panel {

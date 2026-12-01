@@ -44,13 +44,16 @@ export function BoardCanvas({ data, onStage, openChampionPicker, openPingMenu, o
 
   useEffect(() => {
     const el = boxRef.current!
-    let fitted = false
+    let prev = { width: 0, height: 0 }
     const ro = new ResizeObserver(([e]) => {
       const next = { width: e.contentRect.width, height: e.contentRect.height }
-      if (!fitted && next.width > 0) {
-        fitted = true
-        setView(fitView({ ...next, mapSize }))
+      if (!prev.width && next.width > 0) setView(fitView({ ...next, mapSize }))
+      else if (prev.width && next.width > 0) {
+        // 툴바·사이드 창을 접고 펼 때 화면 중심이 같은 지점을 보도록 이동량의 절반만큼 민다
+        const { pan } = useBoard.getState().view
+        setView({ pan: { x: pan.x + (next.width - prev.width) / 2, y: pan.y + (next.height - prev.height) / 2 } })
       }
+      if (next.width > 0) prev = next
       setSize(next)
     })
     ro.observe(el)
