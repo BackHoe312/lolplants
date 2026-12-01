@@ -1,4 +1,5 @@
-export const TEAM_COLOR = { blue: '#3b82f6', red: '#ef4444' } as const
+// 클라이언트 팀 색 (블루 청록, 레드 진홍)
+export const TEAM_COLOR = { blue: '#0bc6e3', red: '#e84057' } as const
 export const ROLE_LABEL = { top: 'TOP', jungle: 'JG', mid: 'MID', bot: 'BOT', support: 'SUP' } as const
 export const WARD_COLOR = { stealth: '#facc15', control: '#ec4899', farsight: '#60a5fa' } as const
 // 인게임 핑 아이콘 (CommunityDragon 게임 파일). 순서 = 핑 휠 순서

@@ -146,7 +146,7 @@ export function BoardCanvas({ data, onStage, openChampionPicker, openPingMenu, o
         >
           {/* 1. map: 클릭을 받지 않는 배경 */}
           <Layer listening={false}>
-            <Rect x={-10000} y={-10000} width={1e5} height={1e5} fill="#0b1210" />
+            <Rect x={-10000} y={-10000} width={1e5} height={1e5} fill="#010a13" />
             <Group {...t}>{mapImg && <KImage image={mapImg} x={img.min.x} y={img.max.y} width={img.max.x - img.min.x} height={img.max.y - img.min.y} scaleY={-1} />}</Group>
           </Layer>
           <Layer>
@@ -205,15 +205,17 @@ function TokenNode({ token, selected, image }: { token: ChampionToken; selected:
   const img = useImage(image)
   return (
     <Group x={token.pos.x} y={token.pos.y} scaleY={-1} hit={{ type: 'token', id: token.id }}>
-      <Circle radius={TOKEN_R} fill="#111827" />
+      <Circle radius={TOKEN_R} fill="#010a13" />
       {img ? (
         <Group clipFunc={(ctx) => ctx.arc(0, 0, TOKEN_R, 0, Math.PI * 2)}>
           <KImage image={img} x={-TOKEN_R} y={-TOKEN_R} width={TOKEN_R * 2} height={TOKEN_R * 2} />
         </Group>
       ) : (
-        <Text text={ROLE_LABEL[token.role]} fontSize={220} fontStyle="bold" fill="#e5e7eb" width={TOKEN_R * 2} offsetX={TOKEN_R} offsetY={110} align="center" />
+        <Text text={ROLE_LABEL[token.role]} fontSize={220} fontFamily={FONT} fontStyle="bold" fill="#c8aa6e" width={TOKEN_R * 2} offsetX={TOKEN_R} offsetY={110} align="center" />
       )}
-      <Circle radius={TOKEN_R} stroke={selected ? '#fff' : TEAM_COLOR[token.team]} strokeWidth={selected ? 90 : 70} />
+      <Circle radius={TOKEN_R} stroke={selected ? '#f0e6d2' : TEAM_COLOR[token.team]} strokeWidth={selected ? 90 : 70} />
+      {/* 클라이언트 초상화처럼 바깥 금색 테두리 */}
+      <Circle radius={TOKEN_R + 55} stroke={selected ? '#f0e6d2' : '#785a28'} strokeWidth={30} />
     </Group>
   )
 }
