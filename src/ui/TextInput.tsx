@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { addElement, removeElements, updateElement } from '../board/actions'
-import { newId, type BoardElement } from '../board/schema'
+import { newId, sceneOf, type BoardElement } from '../board/schema'
 import { useBoard } from '../board/store'
 import type { Vec2 } from '../data/schema'
 
 // 맵 위에서 바로 입력·수정. Enter 확정, Shift+Enter 줄바꿈, Esc 취소. 수정 중 내용을 비우면 삭제
 export function TextInput({ screen, unit, editId, onClose }: { screen: Vec2; unit: Vec2; editId?: string; onClose(): void }) {
-  const editing = useBoard((s) => s.doc!.elements.find((e) => e.id === editId))
+  const editing = useBoard((s) => sceneOf(s.doc!, s.view.scene).elements.find((e) => e.id === editId))
   const original = editing?.kind === 'text' ? editing : undefined
   const [value, setValue] = useState(original?.text ?? '')
   const penColor = useBoard((s) => s.view.penColor)

@@ -38,8 +38,7 @@ function roundElement(e: BoardElement): BoardElement {
 export function serialize(doc: BoardDoc): string {
   return JSON.stringify({
     ...doc,
-    tokens: doc.tokens.map((t) => ({ ...t, pos: rv(t.pos) })),
-    elements: doc.elements.map(roundElement),
+    scenes: doc.scenes.map((sc) => ({ ...sc, tokens: sc.tokens.map((t) => ({ ...t, pos: rv(t.pos) })), elements: sc.elements.map(roundElement) })),
   })
 }
 
@@ -56,20 +55,20 @@ export function deserialize(raw: string, data: GameData): LoadResult {
   const doc = parsed.data
   const removedItems: PatchNotice['removedItems'] = []
   const removedChampions: string[] = []
-  for (const t of doc.tokens) {
+  for (const t of doc.scenes.flatMap((sc) => sc.tokens)) {
     if (t.championId && !data.champions[t.championId]) {
-      removedChampions.push(t.championId)
+      if (!removedChampions.includes(t.championId)) removedChampions.push(t.championId)
       t.championId = null
     }
     t.items = t.items.map((id) => {
       if (id != null && !data.items[id]) {
-        removedItems.push({ tokenId: t.id, itemId: id })
+        if (!removedItems.some((r) => r.tokenId === t.id && r.itemId === id)) removedItems.push({ tokenId: t.id, itemId: id })
         return null
       }
       return id
     })
   }
-  doc.elements = doc.elements.filter((e) => e.kind !== 'skill' || data.champions[e.championId])
+  for (const sc of doc.scenes) sc.elements = sc.elements.filter((e) => e.kind !== 'skill' || data.champions[e.championId])
   const to = data.rules.patch
   return doc.patch === to && !removedItems.length && !removedChampions.length
     ? { doc }

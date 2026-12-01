@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { setBonusStats, setItem, setLevel } from '../board/actions'
-import type { ChampionToken } from '../board/schema'
+import { sceneOf, type ChampionToken } from '../board/schema'
 import { useBoard } from '../board/store'
 import type { GameData } from '../data/load'
 import { allSpells, STAT_KEYS, type ItemData, type SpellData, type StatKey } from '../data/schema'
@@ -72,7 +72,7 @@ interface Props {
 }
 
 export function ChampionPanel({ token, data, onChangeChampion, onPickItem }: Props) {
-  const tokens = useBoard((s) => s.doc!.tokens)
+  const tokens = useBoard((s) => sceneOf(s.doc!, s.view.scene).tokens)
   const champ = data.champions[token.championId!]
   const stats = useMemo(() => computeStats(token, champ, data.items, data.rules), [token, champ, data])
   const others = tokens.filter((t) => t.id !== token.id && t.championId && data.champions[t.championId])

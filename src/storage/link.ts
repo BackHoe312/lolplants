@@ -1,5 +1,5 @@
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string'
-import { newId, SCHEMA_VERSION, type BoardDoc, type BoardElement } from '../board/schema'
+import { newId, SCHEMA_VERSION, type BoardDoc, type BoardElement, type Scene } from '../board/schema'
 import { ROLES, TEAMS, type Vec2 } from '../data/schema'
 
 // ponytail: 기준값은 추정치. 설계서대로 디스코드·카톡에서 직접 테스트해 정할 것.
@@ -7,7 +7,8 @@ export const LINK_WARN_LENGTH = 2000
 
 // 링크 전용 압축 형식. id·시각은 빼고(가져올 때 새로 만든다), 기본값은 생략하고,
 // 좌표는 10유닛 단위(화면에서 1픽셀 미만), 펜 점은 앞 점과의 차이로 적는다.
-const LINK_VERSION = 1
+// v1: 장면 1개 [1, 제목, 패치, 토큰, 요소, 파괴, 사거리] / v2: [2, 제목, 패치, [[토큰, 요소, 파괴, 사거리], ...]]
+const LINK_VERSION = 2
 const Q = 10
 const q = (n: number) => Math.round(n / Q)
 const qv = (v: Vec2) => [q(v.x), q(v.y)]
@@ -56,8 +57,8 @@ function unpackElement(a: any[]): BoardElement {
   }
 }
 
-export function packBoard(doc: BoardDoc): unknown[] {
-  const tokens = doc.tokens.map((t) => {
+function packScene(sc: Scene): unknown[] {
+  const tokens = sc.tokens.map((t) => {
     const extra: Record<string, unknown> = {}
     if (t.level !== 1) extra.l = t.level
     if (t.items.some((i) => i != null)) extra.i = t.items.map((i) => i ?? 0)
@@ -66,21 +67,12 @@ export function packBoard(doc: BoardDoc): unknown[] {
     const base = [t.championId ?? 0, ...qv(t.pos)]
     return Object.keys(extra).length ? [...base, extra] : base
   })
-  return [LINK_VERSION, doc.title, doc.patch, tokens, doc.elements.map(packElement), doc.map.destroyed, doc.map.showTurretRange ? 1 : 0]
+  return [tokens, sc.elements.map(packElement), sc.map.destroyed, sc.map.showTurretRange ? 1 : 0]
 }
 
-// 결과는 일반 BoardDoc JSON. deserialize 가 zod 검증을 다시 한다.
-export function unpackBoard(p: any[]): BoardDoc {
-  const [, title, patch, tokens, elements, destroyed, turret] = p
-  const now = Date.now()
+function unpackScene([tokens, elements, destroyed, turret]: any[]): Scene {
   const order = TEAMS.flatMap((team) => ROLES.map((role) => ({ team, role })))
   return {
-    schemaVersion: SCHEMA_VERSION,
-    id: newId(),
-    title,
-    patch,
-    createdAt: now,
-    updatedAt: now,
     tokens: order.map(({ team, role }, i) => {
       const [champ, x, y, extra = {}] = tokens[i]
       return {
@@ -98,6 +90,23 @@ export function unpackBoard(p: any[]): BoardDoc {
   }
 }
 
+export const packBoard = (doc: BoardDoc): unknown[] => [LINK_VERSION, doc.title, doc.patch, doc.scenes.map(packScene)]
+
+// 결과는 일반 BoardDoc JSON. deserialize 가 zod 검증을 다시 한다.
+export function unpackBoard(p: any[]): BoardDoc {
+  const [version, title, patch, ...rest] = p
+  const now = Date.now()
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    id: newId(),
+    title,
+    patch,
+    createdAt: now,
+    updatedAt: now,
+    scenes: version === 1 ? [unpackScene(rest)] : rest[0].map(unpackScene),
+  }
+}
+
 export const encodeBoard = (doc: BoardDoc) => compressToEncodedURIComponent(JSON.stringify(packBoard(doc)))
 
 export const boardLink = (doc: BoardDoc) => `${location.origin}${location.pathname}#/b/${encodeBoard(doc)}`
@@ -108,7 +117,7 @@ export function decodeLink(data: string): string {
   if (!raw) throw new Error('링크가 손상되었습니다. 메신저에서 잘렸을 수 있습니다.')
   try {
     const json = JSON.parse(raw)
-    return Array.isArray(json) && json[0] === LINK_VERSION ? JSON.stringify(unpackBoard(json)) : raw
+    return Array.isArray(json) && (json[0] === 1 || json[0] === 2) ? JSON.stringify(unpackBoard(json)) : raw
   } catch {
     throw new Error('링크가 손상되었습니다. 메신저에서 잘렸을 수 있습니다.')
   }

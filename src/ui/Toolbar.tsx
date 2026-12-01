@@ -1,3 +1,4 @@
+import { sceneOf } from '../board/schema'
 import { toggleTurretRange } from '../board/actions'
 import { useBoard, type Tool } from '../board/store'
 
@@ -15,7 +16,7 @@ const COLORS = ['#ffe14d', '#ffffff', '#ef4444', '#3b82f6', '#22c55e', '#a855f7'
 export function Toolbar({ onHelp }: { onHelp(): void }) {
   const view = useBoard((s) => s.view)
   const setView = useBoard((s) => s.setView)
-  const showTurretRange = useBoard((s) => s.doc!.map.showTurretRange)
+  const showTurretRange = useBoard((s) => sceneOf(s.doc!, s.view.scene).map.showTurretRange)
 
   return (
     <nav className="toolbar">

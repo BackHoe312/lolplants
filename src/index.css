@@ -134,6 +134,13 @@ footer { font-size: 11px; color: var(--grey); padding: 6px 12px; border-top: 1px
 }
 .title { flex: 1; max-width: 360px; font-family: var(--display); font-weight: 700; }
 .menu-wrap { position: relative; margin-left: auto; }
+/* 장면 탭: 칸이 모자라면 가로 스크롤, 잘린 쪽에 화살표 */
+.scenes { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.scene-strip { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.scene-strip::-webkit-scrollbar { display: none; }
+.scene-strip button, .scenes > button { flex: none; min-width: 32px; padding: 4px 8px; }
+.scene-arrow { flex: none; padding: 4px 6px; }
+.topbar > button { flex: none; white-space: nowrap; }
 .menu {
   position: absolute; right: 0; top: calc(100% + 6px); display: flex; flex-direction: column; gap: 4px;
   background: var(--bg); border: 2px solid; border-image: var(--gold-border) 1; padding: 8px; z-index: 20; white-space: nowrap;
@@ -152,7 +159,6 @@ footer { font-size: 11px; color: var(--grey); padding: 6px 12px; border-top: 1px
 .toolbar hr { width: 100%; border: 0; border-top: 1px solid var(--gold-5); margin: 4px 0; }
 .swatches { display: flex; flex-wrap: wrap; gap: 5px; }
 .swatch { width: 22px; height: 22px; padding: 0; border: 1px solid var(--gold-4) !important; border-image: none !important; transform: rotate(45deg) scale(0.8); }
-.topbar button.on { color: var(--gold-1); border-color: var(--gold-2); }
 .swatch.on { outline: 2px solid var(--gold-1); outline-offset: 1px; }
 .canvas-wrap { flex: 1; position: relative; min-width: 0; background: var(--bg); box-shadow: inset 0 0 0 1px var(--gold-5); }
 .canvas-box { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
@@ -275,6 +281,9 @@ details summary { cursor: pointer; color: var(--gold-2); margin-top: 10px; }
 .card-actions button { flex: 1; font-size: 12px; padding: 3px 8px; }
 
 @media (max-width: 760px) {
+  .topbar { flex-wrap: wrap; }
+  .title { min-width: 120px; }
+  .scenes { order: 1; flex: 1 0 100%; }
   .workspace { flex-direction: column; }
   .toolbar { width: auto; flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--gold-5); }
   .canvas-wrap { min-height: 60vh; }

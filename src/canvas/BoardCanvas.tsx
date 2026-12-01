@@ -1,7 +1,7 @@
 import type Konva from 'konva'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Arrow, Circle, Group, Image as KImage, Layer, Line, Rect, Stage, Text } from 'react-konva'
-import type { BoardElement, ChampionToken, ElementOf } from '../board/schema'
+import { sceneOf, type BoardElement, type ChampionToken, type ElementOf } from '../board/schema'
 import { useBoard } from '../board/store'
 import type { GameData } from '../data/load'
 import { allSpells, type Vec2 } from '../data/schema'
@@ -31,6 +31,7 @@ interface Props {
 export function BoardCanvas({ data, onStage, openChampionPicker, openPingMenu, openTextInput, onDropSkill, onDropFiles }: Props) {
   const doc = useBoard((s) => s.doc)!
   const view = useBoard((s) => s.view)
+  const scene = sceneOf(doc, view.scene)
   const setView = useBoard((s) => s.setView)
   const boxRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<Konva.Stage>(null)
@@ -131,7 +132,7 @@ export function BoardCanvas({ data, onStage, openChampionPicker, openPingMenu, o
   const t = rootTransform(vp)
   const img = data.map.imageBounds
   const sel = new Set(view.selection)
-  const destroyed = new Set(doc.map.destroyed)
+  const destroyed = new Set(scene.map.destroyed)
   const cursor = space ? 'grab' : view.tool === 'select' ? 'default' : 'crosshair'
 
   return (
@@ -170,13 +171,13 @@ export function BoardCanvas({ data, onStage, openChampionPicker, openPingMenu, o
           {/* 2. ranges */}
           <Layer listening={false}>
             <Group {...t}>
-              {doc.map.showTurretRange &&
+              {scene.map.showTurretRange &&
                 data.map.structures
                   .filter((s) => s.type === 'turret' && !destroyed.has(s.id))
                   .map((s) => (
                     <Circle key={s.id} x={s.pos.x} y={s.pos.y} radius={data.rules.turretRange} stroke={TEAM_COLOR[s.team]} strokeWidth={30} dash={[120, 80]} fill={TEAM_COLOR[s.team]} opacity={0.35} />
                   ))}
-              {doc.elements.map((e) =>
+              {scene.elements.map((e) =>
                 e.kind === 'ward' ? (
                   <Circle key={e.id} x={e.pos.x} y={e.pos.y} radius={data.rules.wardRadius[e.wardType]} fill={WARD_COLOR[e.wardType]} opacity={0.12} stroke={WARD_COLOR[e.wardType]} strokeWidth={20} />
                 ) : null,
@@ -186,14 +187,14 @@ export function BoardCanvas({ data, onStage, openChampionPicker, openPingMenu, o
           {/* 3. elements, 4. tokens, 5. overlay */}
           <Layer>
             <Group {...t}>
-              {doc.elements.map((e) => (
+              {scene.elements.map((e) => (
                 <ElementNode key={e.id} el={e} selected={sel.has(e.id)} data={data} />
               ))}
             </Group>
           </Layer>
           <Layer>
             <Group {...t}>
-              {doc.tokens.map((tk) => (
+              {scene.tokens.map((tk) => (
                 <TokenNode key={tk.id} token={tk} selected={sel.has(tk.id)} image={tk.championId ? data.champions[tk.championId]?.image : undefined} />
               ))}
             </Group>

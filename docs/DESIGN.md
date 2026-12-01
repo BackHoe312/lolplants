@@ -124,12 +124,17 @@ type Team = 'blue' | 'red';
 type Role = 'top' | 'jungle' | 'mid' | 'bot' | 'support';
 
 interface BoardDoc {
-  schemaVersion: 1;
+  schemaVersion: 2;              // v1(장면 없음)은 마이그레이션으로 장면 1개가 됨
   id: string;                    // uuid
   title: string;
   patch: string;                 // 마지막으로 편집한 패치
   createdAt: number;             // epoch ms
   updatedAt: number;
+  scenes: Scene[];               // 1~10개. 한타의 시점별 상황
+}
+
+// 장면끼리는 독립. 새 장면은 보고 있던 장면을 복제(요소 id 는 새로)
+interface Scene {
   tokens: ChampionToken[];       // 항상 10개 (팀 2 × 라인 5)
   elements: BoardElement[];      // 배열 순서 = 그리는 순서 (뒤가 위)
   map: MapState;
@@ -202,6 +207,7 @@ interface ViewState {
   selection: string[];           // token 또는 element id
   zoom: number; pan: Vec2;
   penColor: string; penWidth: Unit;
+  scene: number;                 // 보고 있는 장면 (0부터). 저장하지 않음
 }
 type Tool = 'select' | 'pen' | 'eraser' | 'arrow' | 'text' | 'ward' | 'ping';
 ```
@@ -211,6 +217,7 @@ type Tool = 'select' | 'pen' | 'eraser' | 'arrow' | 'text' | 'ward' | 'ping';
 - **토큰은 10개 고정**: 라인 버튼 배치라는 기획에 맞춰 토큰을 추가·삭제하지 않고 `championId`만 비우거나 채웁니다. id를 "blue-top"처럼 고정하면 스킬이 어느 토큰 것인지 항상 찾을 수 있습니다.
 - **나머지는 하나의 `elements` 배열**: 종류별 배열로 나누지 않아야 그리는 순서, 삭제, 선택, 실행 취소를 한 방식으로 처리합니다. 새 종류를 추가할 때는 `kind`만 늘리면 됩니다.
 - **스킬에 championId 복사**: 토큰의 챔피언을 바꿨을 때 이미 놓인 스킬이 엉뚱한 아이콘으로 바뀌지 않게 합니다. 챔피언 교체 시 그 토큰의 스킬을 지울지 물어봅니다.
+- **장면 번호는 화면 상태**: 장면 전환은 실행 취소 대상이 아닙니다. 편집 패치는 `scenes[i]` 경로로 기록되므로 다른 장면을 보다가 실행 취소해도 원래 장면이 되돌아가고, 화면이 그 장면으로 옮겨갑니다. 액션 레시피는 `(doc, scene)`을 받아 보고 있는 장면을 고칩니다.
 - **추후 공동 편집 대비**: 모든 요소에 고유 id가 있고 값은 JSON으로만 이뤄져 있어, 나중에 Yjs 문서로 옮기기 쉽습니다.
 
 ## 상태 관리와 실행 취소
@@ -224,12 +231,12 @@ interface BoardStore {
   past: HistoryEntry[];          // 최대 200개
   future: HistoryEntry[];
   // 단일 진입점
-  apply(label: string, recipe: (draft: BoardDoc) => void): void;
+  apply(label: string, recipe: (draft: BoardDoc, scene: Scene) => void): void;
   undo(): void;
   redo(): void;
   // 드래그 같은 연속 변경
   beginTransient(): void;
-  updateTransient(recipe: (draft: BoardDoc) => void): void;
+  updateTransient(recipe: (draft: BoardDoc, scene: Scene) => void): void;
   commitTransient(label: string): void;
 }
 interface HistoryEntry { label: string; patches: Patch[]; inverse: Patch[] }
@@ -348,7 +355,7 @@ const migrations: Record<number, (old: unknown) => unknown> = {
 
 - **링크나 파일로 연 보드는 복사본**: 새 id를 부여해 내 보드 목록에 추가합니다. 친구 링크를 열고 고쳐도 친구의 보드는 바뀌지 않고, 같은 링크를 두 번 열면 "이미 가져온 보드가 있습니다"를 안내합니다.
 - **링크 길이 경고**: 압축 후 길이가 기준값을 넘으면 "링크가 길어 메신저에서 잘릴 수 있습니다. 파일 저장을 권장합니다"를 띄웁니다. 기준값은 디스코드·카톡에서 직접 테스트해 정합니다.
-- **링크 전용 압축 형식** (`storage/link.ts`): id·시각 제외, 기본값 생략, 좌표 10유닛 단위, 펜 점은 차이값. 펼친 뒤 일반 보드처럼 `deserialize`로 검증합니다. 압축 형식 이전 링크도 열립니다.
+- **링크 전용 압축 형식** (`storage/link.ts`): id·시각 제외, 기본값 생략, 좌표 10유닛 단위, 펜 점은 차이값. 장면마다 `[토큰, 요소, 파괴, 사거리]`를 담습니다(v2). 펼친 뒤 일반 보드처럼 `deserialize`로 검증합니다. 압축 형식 이전 링크와 장면 이전(v1) 링크도 열립니다.
 - **점 간략화**: 펜 획은 그리기를 끝낼 때 Douglas–Peucker로 간략화해 저장합니다. 링크 길이에 가장 큰 영향을 줍니다.
 - **패치 안내**: `doc.patch`가 현재 패치와 다르면 보드 위에 닫을 수 있는 안내 띠를 띄웁니다. 최신 데이터에 없는 아이템은 빈칸으로 바꾸고 목록을 함께 보여줍니다. 사용자가 처음 편집하는 순간 `doc.patch`를 현재 패치로 갱신합니다.
 - **내 보드 전체 내보내기**: 목록 화면에서 모든 보드를 한 파일로 백업·복원합니다. 브라우저 데이터가 지워질 때의 대비책입니다.
@@ -360,7 +367,7 @@ const migrations: Record<number, (old: unknown) => unknown> = {
 | 화면 | 경로 | 구성 |
 | --- | --- | --- |
 | 내 보드 | `#/` | 새 보드, 보드 카드 목록(썸네일·제목·수정일, 삭제·복제), 파일 불러오기, 전체 백업·복원 |
-| 보드 편집 | `#/edit/:id` | 상단 바(제목, 실행 취소·다시, 저장·공유 메뉴), 왼쪽 도구 모음, 가운데 맵, 오른쪽 챔피언 패널, 하단 Riot 고지 |
+| 보드 편집 | `#/edit/:id` | 상단 바(제목, 툴바·사이드 창 숨기기, 실행 취소·다시, 초기화, 장면 1~10 탭과 추가·삭제, 저장·공유 메뉴), 왼쪽 도구 모음, 가운데 맵, 오른쪽 챔피언 패널, 하단 Riot 고지 |
 | 링크로 열기 | `#/b/:data` | 복원 후 내 보드에 복사본을 만들고 `#/edit/:id`로 이동 |
 
 챔피언 패널은 위에서부터 초상화·이름(교체 버튼), 레벨 슬라이더, 아이템 6칸(클릭 → 아이템 검색), 추가 스탯, 스탯 표, 스킬 아이콘 4개(맵으로 드래그), 비교 대상 선택 순입니다. 챔피언 검색 팝업과 아이템 검색 팝업은 같은 `SearchPicker` 컴포넌트를 씁니다.

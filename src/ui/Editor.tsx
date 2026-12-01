@@ -1,7 +1,7 @@
 import type Konva from 'konva'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { addElement, resetBoard, setChampion, setItem, setTitle } from '../board/actions'
-import { newId } from '../board/schema'
+import { newId, sceneOf } from '../board/schema'
 import { useBoard } from '../board/store'
 import { BoardCanvas } from '../canvas/BoardCanvas'
 import type { Viewport } from '../canvas/coords'
@@ -14,6 +14,7 @@ import { mapImage } from '../storage/png'
 import { deserialize, type PatchNotice } from '../storage/serialize'
 import { navigate } from '../router'
 import { importCopy } from './boards'
+import { SceneBar } from './SceneBar'
 import { Toolbar } from './Toolbar'
 import { ChampionPanel } from './ChampionPanel'
 import { Modal } from './Modal'
@@ -57,6 +58,8 @@ function EditorReady({ data, notice, onCloseNotice }: { data: GameData; notice?:
   const canUndo = useBoard((s) => s.past.length > 0)
   const canRedo = useBoard((s) => s.future.length > 0)
   const selection = useBoard((s) => s.view.selection)
+  const sceneNo = useBoard((s) => s.view.scene)
+  const scene = sceneOf(doc, sceneNo)
   const [picker, setPicker] = useState<Picker>(null)
   const [ping, setPing] = useState<{ screen: Vec2; unit: Vec2 } | null>(null)
   const [textAt, setTextAt] = useState<{ screen: Vec2; unit: Vec2; editId?: string } | null>(null)
@@ -67,7 +70,7 @@ function EditorReady({ data, notice, onCloseNotice }: { data: GameData; notice?:
   const [toast, setToast] = useState('')
   const stage = useRef<{ stage: Konva.Stage | null; vp: Viewport | null }>({ stage: null, vp: null })
 
-  useShortcuts(useCallback(() => setHelp(true), []))
+  useShortcuts(useCallback(() => setHelp(true), [setHelp]))
 
   // 자동 저장: 마지막 편집 1초 후, 탭을 닫거나 숨길 때 즉시
   useEffect(() => {
@@ -120,15 +123,15 @@ function EditorReady({ data, notice, onCloseNotice }: { data: GameData; notice?:
   )
 
   const pickChampion = (tokenId: string, championId: string) => {
-    const hasSkills = doc.elements.some((e) => e.kind === 'skill' && e.tokenId === tokenId)
-    const prev = doc.tokens.find((t) => t.id === tokenId)!.championId
+    const hasSkills = scene.elements.some((e) => e.kind === 'skill' && e.tokenId === tokenId)
+    const prev = scene.tokens.find((t) => t.id === tokenId)!.championId
     setChampion(tokenId, championId, hasSkills && prev !== championId && confirm('이 챔피언이 맵에 놓은 스킬도 지울까요?'))
     useBoard.getState().setView({ selection: [tokenId] })
     setPicker(null)
   }
 
   const onDropSkill = (tokenId: string, slot: string, variant: string | undefined, pos: Vec2) => {
-    const token = doc.tokens.find((t) => t.id === tokenId)
+    const token = scene.tokens.find((t) => t.id === tokenId)
     const champ = token?.championId ? data.champions[token.championId] : undefined
     if (!champ || !allSpells(champ).some((s) => s.slot === slot)) return
     const el = { id: newId(), kind: 'skill' as const, tokenId, championId: champ.id, slot: slot as SkillSlot, ...(variant ? { variant } : {}), pos, rotation: 0 }
@@ -158,13 +161,7 @@ function EditorReady({ data, notice, onCloseNotice }: { data: GameData; notice?:
     if (st && vp) download(`${doc.title || '보드'}.png`, mapImage(st, vp, 2048))
   }
 
-  const selectedToken = doc.tokens.find((t) => selection.length === 1 && t.id === selection[0] && t.championId && data.champions[t.championId])
-  // 사이드 창을 숨긴 채 챔피언을 고르면 아무 반응이 없어 보이므로 다시 연다
-  const [shownToken, setShownToken] = useState<string>()
-  if (selectedToken?.id !== shownToken) {
-    setShownToken(selectedToken?.id)
-    if (selectedToken) setPanelOpen(true)
-  }
+  const selectedToken = scene.tokens.find((t) => selection.length === 1 && t.id === selection[0] && t.championId && data.champions[t.championId])
 
   return (
     <div className="editor">
@@ -173,10 +170,10 @@ function EditorReady({ data, notice, onCloseNotice }: { data: GameData; notice?:
           lolplants
         </a>
         <input className="title" value={doc.title} onChange={(e) => setTitle(e.target.value)} aria-label="보드 제목" />
-        <button className={toolbarOpen ? 'on' : ''} onClick={() => setToolbarOpen(!toolbarOpen)} aria-expanded={toolbarOpen} title={toolbarOpen ? '툴바 숨기기' : '툴바 보이기'}>
+        <button className={toolbarOpen ? 'active' : ''} onClick={() => setToolbarOpen(!toolbarOpen)} aria-expanded={toolbarOpen} title={toolbarOpen ? '툴바 숨기기' : '툴바 보이기'}>
           툴바
         </button>
-        <button className={panelOpen ? 'on' : ''} onClick={() => setPanelOpen(!panelOpen)} aria-expanded={panelOpen} title={panelOpen ? '사이드 창 숨기기' : '사이드 창 보이기'}>
+        <button className={panelOpen ? 'active' : ''} onClick={() => setPanelOpen(!panelOpen)} aria-expanded={panelOpen} title={panelOpen ? '사이드 창 숨기기' : '사이드 창 보이기'}>
           사이드 창
         </button>
         <button disabled={!canUndo} onClick={() => useBoard.getState().undo()} title="실행 취소 (Ctrl/⌘+Z)">
@@ -187,7 +184,7 @@ function EditorReady({ data, notice, onCloseNotice }: { data: GameData; notice?:
         </button>
         <button
           onClick={() => {
-            if (confirm('보드를 초기화할까요? 챔피언·아이템·그림·구조물 상태가 모두 처음으로 돌아갑니다.\n(실행 취소로 되돌릴 수 있습니다)')) {
+            if (confirm('보드를 초기화할까요? 모든 장면이 지워지고 빈 장면 하나만 남습니다.\n(실행 취소로 되돌릴 수 있습니다)')) {
               resetBoard(data.map)
               useBoard.getState().setView({ selection: [] })
             }
@@ -196,6 +193,7 @@ function EditorReady({ data, notice, onCloseNotice }: { data: GameData; notice?:
         >
           초기화
         </button>
+        <SceneBar />
         <div className="menu-wrap">
           <button onClick={() => setMenu(!menu)}>저장·공유 ▾</button>
           {menu && (
@@ -223,9 +221,9 @@ function EditorReady({ data, notice, onCloseNotice }: { data: GameData; notice?:
           <BoardCanvas
             data={data}
             onStage={useCallback((st, vp) => void (stage.current = { stage: st, vp }), [])}
-            openChampionPicker={useCallback((tokenId) => setPicker({ kind: 'champion', tokenId }), [])}
-            openPingMenu={useCallback((screen, unit) => setPing({ screen, unit }), [])}
-            openTextInput={useCallback((screen, unit, editId) => setTextAt({ screen, unit, editId }), [])}
+            openChampionPicker={useCallback((tokenId) => setPicker({ kind: 'champion', tokenId }), [setPicker])}
+            openPingMenu={useCallback((screen, unit) => setPing({ screen, unit }), [setPing])}
+            openTextInput={useCallback((screen, unit, editId) => setTextAt({ screen, unit, editId }), [setTextAt])}
             onDropSkill={onDropSkill}
             onDropFiles={onDropFiles}
           />

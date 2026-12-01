@@ -1,5 +1,5 @@
 import { addElement, toggleStructure } from '../board/actions'
-import { newId, type BoardDoc, type BoardElement } from '../board/schema'
+import { newId, sceneOf, type BoardElement, type Scene } from '../board/schema'
 import { useBoard, type Tool } from '../board/store'
 import type { Vec2 } from '../data/schema'
 import { pixelsToUnits, unitToScreen, type Viewport } from './coords'
@@ -25,7 +25,8 @@ export interface ToolHandler {
 }
 
 const store = () => useBoard.getState()
-const update = (recipe: (d: BoardDoc) => void) => store().updateTransient(recipe)
+const update = (recipe: (s: Scene) => void) => store().updateTransient((_, s) => recipe(s))
+const scene = () => sceneOf(store().doc!, store().view.scene)
 
 function moveElement(e: BoardElement, dx: number, dy: number) {
   if (e.kind === 'stroke') e.points = e.points.map((v, i) => v + (i % 2 ? dy : dx))
@@ -54,12 +55,12 @@ const select: ToolHandler = {
     const dy = c.p.y - drag.last.y
     drag.last = c.p
     const { hit } = drag
-    update((d) => {
+    update((s) => {
       if (hit.type === 'token') {
-        const t = d.tokens.find((t) => t.id === hit.id)!
+        const t = s.tokens.find((t) => t.id === hit.id)!
         t.pos = { x: t.pos.x + dx, y: t.pos.y + dy }
       } else {
-        const e = d.elements.find((e) => e.id === hit.id)
+        const e = s.elements.find((e) => e.id === hit.id)
         if (e) moveElement(e, dx, dy)
       }
     })
@@ -70,10 +71,10 @@ const select: ToolHandler = {
     drag = null
     store().commitTransient(hit.type === 'token' ? '토큰 이동' : '이동')
     // 끌지 않고 클릭만 한 텍스트 → 바로 수정
-    const el = hit.type === 'element' ? store().doc!.elements.find((e) => e.id === hit.id) : undefined
+    const el = hit.type === 'element' ? scene().elements.find((e) => e.id === hit.id) : undefined
     if (!moved && el?.kind === 'text') return c.openTextInput(unitToScreen(el.pos, c.vp), el.pos, el.id)
     // 끌지 않고 클릭만 한 빈 토큰 → 챔피언 검색
-    if (!moved && hit.type === 'token' && !store().doc!.tokens.find((t) => t.id === hit.id)!.championId) {
+    if (!moved && hit.type === 'token' && !scene().tokens.find((t) => t.id === hit.id)!.championId) {
       c.openChampionPicker(hit.id)
     }
   },
@@ -85,13 +86,13 @@ const pen: ToolHandler = {
     const { penColor, penWidth } = store().view
     drawingId = newId()
     store().beginTransient()
-    update((d) => void d.elements.push({ id: drawingId!, kind: 'stroke', points: [c.p.x, c.p.y], color: penColor, width: penWidth }))
+    update((s) => void s.elements.push({ id: drawingId!, kind: 'stroke', points: [c.p.x, c.p.y], color: penColor, width: penWidth }))
   },
   move(c) {
     if (!drawingId) return
     const id = drawingId
-    update((d) => {
-      const e = d.elements.find((e) => e.id === id)
+    update((s) => {
+      const e = s.elements.find((e) => e.id === id)
       if (e?.kind === 'stroke') e.points.push(c.p.x, c.p.y)
     })
   },
@@ -100,8 +101,8 @@ const pen: ToolHandler = {
     const id = drawingId
     drawingId = null
     const tol = pixelsToUnits(1.5, c.vp)
-    update((d) => {
-      const e = d.elements.find((e) => e.id === id)
+    update((s) => {
+      const e = s.elements.find((e) => e.id === id)
       if (e?.kind !== 'stroke') return
       if (e.points.length === 2) e.points.push(e.points[0] + 1, e.points[1]) // 점 하나도 보이게
       e.points = simplify(e.points, tol)
@@ -115,7 +116,7 @@ let erasing = false
 function eraseAt(c: ToolCtx) {
   const hit = c.hit
   if (hit?.type !== 'element') return
-  update((d) => void (d.elements = d.elements.filter((e) => e.id !== hit.id)))
+  update((s) => void (s.elements = s.elements.filter((e) => e.id !== hit.id)))
 }
 const eraser: ToolHandler = {
   down(c) {
@@ -139,13 +140,13 @@ const arrow: ToolHandler = {
     const { penColor, penWidth } = store().view
     arrowId = newId()
     store().beginTransient()
-    update((d) => void d.elements.push({ id: arrowId!, kind: 'arrow', from: c.p, to: c.p, color: penColor, width: penWidth }))
+    update((s) => void s.elements.push({ id: arrowId!, kind: 'arrow', from: c.p, to: c.p, color: penColor, width: penWidth }))
   },
   move(c) {
     const id = arrowId
     if (!id) return
-    update((d) => {
-      const e = d.elements.find((e) => e.id === id)
+    update((s) => {
+      const e = s.elements.find((e) => e.id === id)
       if (e?.kind === 'arrow') e.to = c.p
     })
   },
@@ -153,7 +154,7 @@ const arrow: ToolHandler = {
     const id = arrowId
     if (!id) return
     arrowId = null
-    const e = store().doc!.elements.find((e) => e.id === id)
+    const e = scene().elements.find((e) => e.id === id)
     if (e?.kind === 'arrow' && Math.hypot(e.to.x - e.from.x, e.to.y - e.from.y) < pixelsToUnits(6, c.vp)) store().cancelTransient()
     else store().commitTransient('화살표')
   },
@@ -162,7 +163,7 @@ const arrow: ToolHandler = {
 // 누를 때 열면 이어지는 mousedown 이 포커스를 가져가 입력창이 바로 닫힌다
 const text: ToolHandler = {
   up(c) {
-    const el = c.hit?.type === 'element' ? store().doc!.elements.find((e) => e.id === c.hit!.id) : undefined
+    const el = c.hit?.type === 'element' ? scene().elements.find((e) => e.id === c.hit!.id) : undefined
     if (el?.kind === 'text') c.openTextInput(unitToScreen(el.pos, c.vp), el.pos, el.id)
     else c.openTextInput(c.screen, c.p)
   },
