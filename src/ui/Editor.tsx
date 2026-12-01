@@ -6,7 +6,7 @@ import { useBoard } from '../board/store'
 import { BoardCanvas } from '../canvas/BoardCanvas'
 import type { Viewport } from '../canvas/coords'
 import type { GameData } from '../data/load'
-import type { SkillSlot, Vec2 } from '../data/schema'
+import { allSpells, type SkillSlot, type Vec2 } from '../data/schema'
 import { readBoardFile, saveBoardFile, download } from '../storage/file'
 import { boardLink, LINK_WARN_LENGTH } from '../storage/link'
 import { loadBoardRaw, saveBoard } from '../storage/local'
@@ -128,7 +128,7 @@ function EditorReady({ data, notice, onCloseNotice }: { data: GameData; notice?:
   const onDropSkill = (tokenId: string, slot: string, variant: string | undefined, pos: Vec2) => {
     const token = doc.tokens.find((t) => t.id === tokenId)
     const champ = token?.championId ? data.champions[token.championId] : undefined
-    if (!champ?.spells.some((s) => s.slot === slot)) return
+    if (!champ || !allSpells(champ).some((s) => s.slot === slot)) return
     const el = { id: newId(), kind: 'skill' as const, tokenId, championId: champ.id, slot: slot as SkillSlot, ...(variant ? { variant } : {}), pos, rotation: 0 }
     addElement(el)
     useBoard.getState().setView({ selection: [el.id], tool: 'select' })

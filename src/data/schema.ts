@@ -14,7 +14,7 @@ export const TEAMS = Team.options
 export const WardType = z.enum(['stealth', 'control', 'farsight'])
 export type WardType = z.infer<typeof WardType>
 
-export const SkillSlot = z.enum(['Q', 'W', 'E', 'R'])
+export const SkillSlot = z.enum(['P', 'Q', 'W', 'E', 'R']) // P = 패시브
 export type SkillSlot = z.infer<typeof SkillSlot>
 
 export const SkillShape = z.discriminatedUnion('type', [
@@ -52,6 +52,7 @@ export const SpellData = z.object({
   slot: SkillSlot,
   nameKo: z.string(),
   image: z.string(),
+  descriptionKo: z.string(),
   range: z.number().positive().optional(),
   shape: SkillShape.optional(),
   // 흐웨이처럼 스킬 하나에서 다른 키로 갈라지는 하위 스킬 (예: Q → QQ·QW·QE)
@@ -67,9 +68,13 @@ export const ChampionData = z.object({
   image: z.string(),
   resource: z.enum(['mana', 'energy', 'none', 'other']),
   base: BaseStats,
+  passive: SpellData,
   spells: z.tuple([SpellData, SpellData, SpellData, SpellData]),
 })
 export type ChampionData = z.infer<typeof ChampionData>
+
+// 패시브 + Q·W·E·R, 패널·맵에서 같은 순서로 쓴다
+export const allSpells = (c: ChampionData): SpellData[] => [c.passive, ...c.spells]
 export const Champions = z.record(z.string(), ChampionData)
 
 export const ItemData = z.object({

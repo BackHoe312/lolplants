@@ -4,7 +4,7 @@ import { Arrow, Circle, Group, Image as KImage, Layer, Line, Rect, Stage, Text }
 import type { BoardElement, ChampionToken, ElementOf } from '../board/schema'
 import { useBoard } from '../board/store'
 import type { GameData } from '../data/load'
-import type { Vec2 } from '../data/schema'
+import { allSpells, type Vec2 } from '../data/schema'
 import { fitView, rootTransform, screenToUnit, zoomAt, type Viewport } from './coords'
 import { dispatch, type Hit } from './tools'
 import { PING_STYLE, ROLE_LABEL, TEAM_COLOR, WARD_COLOR } from './styles'
@@ -263,7 +263,8 @@ function PingNode({ el, selected }: { el: ElementOf<'ping'>; selected: boolean }
 
 // 스킬은 범위 없이 아이콘만 놓는다. 팀 색 테두리로 어느 쪽 스킬인지 구분
 function SkillNode({ el, selected, data }: { el: ElementOf<'skill'>; selected: boolean; data: GameData }) {
-  const spell = data.champions[el.championId]?.spells.find((s) => s.slot === el.slot)
+  const champ = data.champions[el.championId]
+  const spell = champ && allSpells(champ).find((s) => s.slot === el.slot)
   const image = (el.variant && spell?.variants?.find((v) => v.key === el.variant)?.image) || spell?.image
   const img = useImage(image)
   const team = el.tokenId.startsWith('red') ? 'red' : 'blue'

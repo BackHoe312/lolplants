@@ -15,6 +15,7 @@ const malphite = {
     mr: 28, mrPerLevel: 2.05, attackSpeed: 0.736, attackSpeedRatio: 0.638, attackSpeedPerLevel: 3.4,
     attackRange: 125, moveSpeed: 335,
   },
+  passive: { slot: 'P', nameKo: '', image: '', descriptionKo: '' },
   spells: [] as unknown as ChampionData['spells'],
 } as ChampionData
 const items: Record<string, ItemData> = {

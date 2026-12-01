@@ -3,7 +3,7 @@ import { setBonusStats, setItem, setLevel } from '../board/actions'
 import type { ChampionToken } from '../board/schema'
 import { useBoard } from '../board/store'
 import type { GameData } from '../data/load'
-import { STAT_KEYS, type StatKey } from '../data/schema'
+import { allSpells, STAT_KEYS, type SpellData, type StatKey } from '../data/schema'
 import { compare } from '../engine/damage'
 import { computeStats, type ComputedStats } from '../engine/stats'
 import { SKILL_MIME } from '../canvas/BoardCanvas'
@@ -49,7 +49,8 @@ export function ChampionPanel({ token, data, onChangeChampion, onPickItem }: Pro
   const others = tokens.filter((t) => t.id !== token.id && t.championId && data.champions[t.championId])
   const [targetId, setTargetId] = useState<string>('')
   const [open, setOpen] = useState<string | null>(null)
-  const openSpell = champ.spells.find((s) => s.slot === open)
+  const [tip, setTip] = useState<{ spell: SpellData; rect: DOMRect } | null>(null)
+  const openSpell = allSpells(champ).find((s) => s.slot === open)
   const dragSkill = (e: React.DragEvent, slot: string, variant?: string) =>
     e.dataTransfer.setData(SKILL_MIME, JSON.stringify({ tokenId: token.id, slot, variant }))
   const target = others.find((t) => t.id === targetId)
@@ -96,17 +97,21 @@ export function ChampionPanel({ token, data, onChangeChampion, onPickItem }: Pro
 
       <h4>스킬 (맵으로 끌어다 놓기)</h4>
       <div className="skills">
-        {champ.spells.map((sp) => (
-          <img
-            key={sp.slot}
-            src={sp.image}
-            alt={sp.slot}
-            className={open === sp.slot ? 'open' : ''}
-            title={`${sp.slot} · ${sp.nameKo}${sp.variants ? '\n클릭: 이어지는 스킬 보기' : ''}`}
-            draggable
-            onDragStart={(e) => dragSkill(e, sp.slot)}
-            onClick={() => sp.variants && setOpen(open === sp.slot ? null : sp.slot)}
-          />
+        {allSpells(champ).map((sp) => (
+          <figure key={sp.slot} onMouseEnter={(e) => setTip({ spell: sp, rect: e.currentTarget.getBoundingClientRect() })} onMouseLeave={() => setTip(null)}>
+            <img
+              src={sp.image}
+              alt={sp.slot}
+              className={open === sp.slot ? 'open' : ''}
+              draggable
+              onDragStart={(e) => {
+                setTip(null)
+                dragSkill(e, sp.slot)
+              }}
+              onClick={() => sp.variants && setOpen(open === sp.slot ? null : sp.slot)}
+            />
+            <figcaption>{sp.slot === 'P' ? '패시브' : sp.slot}</figcaption>
+          </figure>
         ))}
       </div>
       {openSpell?.variants && (
@@ -117,6 +122,21 @@ export function ChampionPanel({ token, data, onChangeChampion, onPickItem }: Pro
               <figcaption>{v.key}</figcaption>
             </figure>
           ))}
+        </div>
+      )}
+
+      {tip && (
+        // 패널 왼쪽에 띄우는 스킬 설명 (패널 스크롤에 잘리지 않게 fixed)
+        <div className="skill-tip" style={{ right: window.innerWidth - tip.rect.left + 10, top: Math.min(tip.rect.top, window.innerHeight - 220) }}>
+          <div className="skill-tip-head">
+            <img src={tip.spell.image} alt="" />
+            <div>
+              <strong>{tip.spell.nameKo}</strong>
+              <span>{tip.spell.slot === 'P' ? '기본 지속 효과' : `${tip.spell.slot} 스킬`}</span>
+            </div>
+          </div>
+          <p>{tip.spell.descriptionKo}</p>
+          {tip.spell.variants && <p className="muted small">클릭하면 이어지는 스킬을 고를 수 있습니다.</p>}
         </div>
       )}
 

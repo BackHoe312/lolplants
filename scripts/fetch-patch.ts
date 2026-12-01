@@ -14,6 +14,8 @@ const getJson = async (url: string) => {
   return res.json()
 }
 const readJson = async (path: string) => JSON.parse(await readFile(path, 'utf8'))
+const plainText = (html: string) =>
+  html.replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '').replace(/\n{3,}/g, '\n\n').trim()
 const stripNote = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== '_note'))
 
 const [patch] = (await getJson(`${DD}/api/versions.json`)) as string[]
@@ -48,6 +50,7 @@ for (const c of Object.values<any>(champFull.data)) {
       slot: SLOTS[i],
       nameKo: sp.name,
       image: `${base}/img/spell/${sp.image.full}`,
+      descriptionKo: plainText(sp.description),
       ...(r ? { range: r } : {}),
       ...(skillPresets[c.id]?.[SLOTS[i]] ? { shape: skillPresets[c.id][SLOTS[i]] } : {}),
       ...(skillVariants[c.id]?.[SLOTS[i]]
@@ -75,6 +78,7 @@ for (const c of Object.values<any>(champFull.data)) {
       attackRange: s.attackrange,
       moveSpeed: s.movespeed,
     },
+    passive: { slot: 'P', nameKo: c.passive.name, image: `${base}/img/passive/${c.passive.image.full}`, descriptionKo: plainText(c.passive.description) },
     spells: spells as ChampionData['spells'],
   }
   const o = champOverrides[c.id]
@@ -102,12 +106,7 @@ for (const [id, it] of Object.entries<any>(itemJson.data)) {
     const m = STAT_LABELS[label.trim() + pct]
     if (m) stats[m[0]] = (stats[m[0]] ?? 0) + Number(value) * m[1]
   }
-  const descriptionKo = desc
-    .replace(/<stats>.*?<\/stats>/s, '')
-    .replace(/<br\s*\/?>/g, '\n')
-    .replace(/<[^>]+>/g, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
+  const descriptionKo = plainText(desc.replace(/<stats>.*?<\/stats>/s, ''))
   const item: ItemData = {
     id: Number(id), nameKo: it.name, image: `${base}/img/item/${it.image.full}`,
     gold: it.gold.total, stats, descriptionKo, tags: it.tags ?? [],
