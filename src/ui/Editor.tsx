@@ -62,6 +62,7 @@ function EditorReady({ data, notice, onCloseNotice }: { data: GameData; notice?:
   const [textAt, setTextAt] = useState<{ screen: Vec2; unit: Vec2; editId?: string } | null>(null)
   const [help, setHelp] = useState(false)
   const [panelOpen, setPanelOpen] = useState(true)
+  const [toolbarOpen, setToolbarOpen] = useState(true)
   const [menu, setMenu] = useState(false)
   const [toast, setToast] = useState('')
   const stage = useRef<{ stage: Konva.Stage | null; vp: Viewport | null }>({ stage: null, vp: null })
@@ -205,7 +206,7 @@ function EditorReady({ data, notice, onCloseNotice }: { data: GameData; notice?:
         </div>
       )}
       <div className="workspace">
-        <Toolbar onHelp={() => setHelp(true)} />
+        {toolbarOpen && <Toolbar onHelp={() => setHelp(true)} />}
         <div className="canvas-wrap">
           <BoardCanvas
             data={data}
@@ -217,7 +218,22 @@ function EditorReady({ data, notice, onCloseNotice }: { data: GameData; notice?:
             onDropFiles={onDropFiles}
           />
           {ping && <PingMenu {...ping} onClose={() => setPing(null)} />}
-          <button className="panel-toggle" onClick={() => setPanelOpen(!panelOpen)} title={panelOpen ? '사이드 창 숨기기' : '사이드 창 보이기'}>
+          <button
+            className="panel-toggle left"
+            onClick={() => setToolbarOpen(!toolbarOpen)}
+            title={toolbarOpen ? '툴바 숨기기' : '툴바 보이기'}
+            aria-label={toolbarOpen ? '툴바 숨기기' : '툴바 보이기'}
+            aria-expanded={toolbarOpen}
+          >
+            {toolbarOpen ? '◀' : '▶'}
+          </button>
+          <button
+            className="panel-toggle"
+            onClick={() => setPanelOpen(!panelOpen)}
+            title={panelOpen ? '사이드 창 숨기기' : '사이드 창 보이기'}
+            aria-label={panelOpen ? '사이드 창 숨기기' : '사이드 창 보이기'}
+            aria-expanded={panelOpen}
+          >
             {panelOpen ? '▶' : '◀'}
           </button>
           {textAt && <TextInput key={textAt.editId ?? `${textAt.unit.x},${textAt.unit.y}`} {...textAt} onClose={() => setTextAt(null)} />}
