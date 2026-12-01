@@ -11,7 +11,7 @@ const TOOLS: [Tool, string, string][] = [
   ['ward', '와드', 'W'],
   ['ping', '핑', 'G'],
 ]
-const COLORS = ['#ffe14d', '#ffffff', '#ef4444', '#3b82f6', '#22c55e', '#a855f7']
+const COLORS = ['#ffe14d', '#ffffff', '#ef4444', '#3b82f6', '#22c55e', '#000000']
 
 export function Toolbar({ onHelp }: { onHelp(): void }) {
   const view = useBoard((s) => s.view)
@@ -56,7 +56,7 @@ export function Toolbar({ onHelp }: { onHelp(): void }) {
       <label className="small">
         <input type="checkbox" checked={showTurretRange} onChange={toggleTurretRange} /> 포탑 사거리
       </label>
-      <button onClick={onHelp} title="단축키 (?)">?</button>
+      <button onClick={onHelp} title="단축키 (?)">도움말</button>
     </nav>
   )
 }

@@ -237,7 +237,7 @@ function ElementNode({ el, selected, data }: { el: BoardElement; selected: boole
     case 'text':
       return (
         <Group x={el.pos.x} y={el.pos.y} scaleY={-1} hit={hit}>
-          <Text text={el.text} fontSize={el.size} fontFamily={FONT} fill={el.color} fontStyle="bold" lineHeight={1.2} shadowColor="#000" shadowBlur={el.size / 6} shadowOpacity={0.9} {...glow} />
+          <Text text={el.text} fontSize={el.size} fontFamily={FONT} fill={el.color} fontStyle="bold" lineHeight={1.2} shadowColor={el.color === '#000000' ? '#fff' : '#000'} shadowBlur={el.size / 6} shadowOpacity={0.9} {...glow} />
         </Group>
       )
     case 'ward':
