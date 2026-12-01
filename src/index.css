@@ -196,6 +196,8 @@ footer { font-size: 11px; color: var(--grey); padding: 6px 12px; border-top: 1px
 .skill-tip-head strong { display: block; font-family: var(--display); color: var(--gold-1); font-size: 15px; }
 .skill-tip-head span { font-size: 11px; color: var(--gold-3); }
 .skill-tip p { margin: 0; white-space: pre-line; }
+.skill-tip .tip-stats { color: var(--teal); }
+.skill-tip { max-height: calc(100vh - 16px); overflow: hidden; }
 .skill-tip p + p { margin-top: 8px; }
 .stats { width: 100%; border-collapse: collapse; }
 .stats tr + tr th, .stats tr + tr td { border-top: 1px solid #1e282d; }

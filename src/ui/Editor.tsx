@@ -131,7 +131,7 @@ function EditorReady({ data, notice, onCloseNotice }: { data: GameData; notice?:
     if (!champ || !allSpells(champ).some((s) => s.slot === slot)) return
     const el = { id: newId(), kind: 'skill' as const, tokenId, championId: champ.id, slot: slot as SkillSlot, ...(variant ? { variant } : {}), pos, rotation: 0 }
     addElement(el)
-    useBoard.getState().setView({ selection: [el.id], tool: 'select' })
+    // 놓은 뒤에도 챔피언 패널이 그대로 보이도록 선택은 바꾸지 않는다
   }
 
   const onDropFiles = async (files: FileList) => {

@@ -3,7 +3,7 @@ import { setBonusStats, setItem, setLevel } from '../board/actions'
 import type { ChampionToken } from '../board/schema'
 import { useBoard } from '../board/store'
 import type { GameData } from '../data/load'
-import { allSpells, STAT_KEYS, type SpellData, type StatKey } from '../data/schema'
+import { allSpells, STAT_KEYS, type ItemData, type SpellData, type StatKey } from '../data/schema'
 import { compare } from '../engine/damage'
 import { computeStats, type ComputedStats } from '../engine/stats'
 import { SKILL_MIME } from '../canvas/BoardCanvas'
@@ -15,6 +15,35 @@ const STAT_LABEL: Record<StatKey, string> = {
   moveSpeedFlat: '이동 속도', moveSpeedPct: '이동 속도 %', lethality: '물리 관통력', armorPenPct: '방어구 관통 %',
   magicPenFlat: '마법 관통력', magicPenPct: '마법 관통 %', attackRange: '사거리',
 }
+
+interface Tip {
+  image: string
+  name: string
+  sub: string
+  stats?: string
+  body: string
+  note?: string
+  rect: DOMRect
+}
+
+const spellTip = (sp: SpellData): Omit<Tip, 'rect'> => ({
+  image: sp.image,
+  name: sp.nameKo,
+  sub: sp.slot === 'P' ? '기본 지속 효과' : `${sp.slot} 스킬`,
+  body: sp.descriptionKo,
+  note: sp.variants && '클릭하면 이어지는 스킬을 고를 수 있습니다.',
+})
+
+const itemTip = (item: ItemData): Omit<Tip, 'rect'> => ({
+  image: item.image,
+  name: item.nameKo,
+  sub: `${item.gold.toLocaleString('ko-KR')} 골드`,
+  stats: STAT_KEYS.filter((k) => item.stats[k])
+    .map((k) => `${STAT_LABEL[k].replace(' %', '')} +${k === 'critChance' ? item.stats[k]! * 100 : item.stats[k]}${k.endsWith('Pct') || k === 'critChance' ? '%' : ''}`)
+    .join('\n'),
+  body: item.descriptionKo,
+  note: '우클릭: 비우기',
+})
 
 const ROLE_KO = { top: '탑', jungle: '정글', mid: '미드', bot: '원딜', support: '서폿' } as const
 const fmt = (n: number, d = 0) => (Math.round(n * 10 ** d) / 10 ** d).toLocaleString('ko-KR')
@@ -49,7 +78,8 @@ export function ChampionPanel({ token, data, onChangeChampion, onPickItem }: Pro
   const others = tokens.filter((t) => t.id !== token.id && t.championId && data.champions[t.championId])
   const [targetId, setTargetId] = useState<string>('')
   const [open, setOpen] = useState<string | null>(null)
-  const [tip, setTip] = useState<{ spell: SpellData; rect: DOMRect } | null>(null)
+  const [tip, setTip] = useState<Tip | null>(null)
+  const showTip = (e: React.MouseEvent, t: Omit<Tip, 'rect'>) => setTip({ ...t, rect: e.currentTarget.getBoundingClientRect() })
   const openSpell = allSpells(champ).find((s) => s.slot === open)
   const dragSkill = (e: React.DragEvent, slot: string, variant?: string) =>
     e.dataTransfer.setData(SKILL_MIME, JSON.stringify({ tokenId: token.id, slot, variant }))
@@ -82,8 +112,13 @@ export function ChampionPanel({ token, data, onChangeChampion, onPickItem }: Pro
             <button
               key={slot}
               className="item-slot"
-              title={item ? `${item.nameKo} (${item.gold}골드)\n\n${item.descriptionKo}\n\n우클릭: 비우기` : '아이템 선택'}
-              onClick={() => onPickItem(slot)}
+              aria-label={item ? item.nameKo : '아이템 선택'}
+              onMouseEnter={(e) => item && showTip(e, itemTip(item))}
+              onMouseLeave={() => setTip(null)}
+              onClick={() => {
+                setTip(null)
+                onPickItem(slot)
+              }}
               onContextMenu={(e) => {
                 e.preventDefault()
                 if (item) setItem(token.id, slot, null)
@@ -98,7 +133,7 @@ export function ChampionPanel({ token, data, onChangeChampion, onPickItem }: Pro
       <h4>스킬 (맵으로 끌어다 놓기)</h4>
       <div className="skills">
         {allSpells(champ).map((sp) => (
-          <figure key={sp.slot} onMouseEnter={(e) => setTip({ spell: sp, rect: e.currentTarget.getBoundingClientRect() })} onMouseLeave={() => setTip(null)}>
+          <figure key={sp.slot} onMouseEnter={(e) => showTip(e, spellTip(sp))} onMouseLeave={() => setTip(null)}>
             <img
               src={sp.image}
               alt={sp.slot}
@@ -126,17 +161,18 @@ export function ChampionPanel({ token, data, onChangeChampion, onPickItem }: Pro
       )}
 
       {tip && (
-        // 패널 왼쪽에 띄우는 스킬 설명 (패널 스크롤에 잘리지 않게 fixed)
-        <div className="skill-tip" style={{ right: window.innerWidth - tip.rect.left + 10, top: Math.min(tip.rect.top, window.innerHeight - 220) }}>
+        // 패널 왼쪽에 띄우는 설명 (패널 스크롤에 잘리지 않게 fixed)
+        <div className="skill-tip" style={{ right: window.innerWidth - tip.rect.left + 10, top: Math.max(8, Math.min(tip.rect.top, window.innerHeight - 360)) }}>
           <div className="skill-tip-head">
-            <img src={tip.spell.image} alt="" />
+            <img src={tip.image} alt="" />
             <div>
-              <strong>{tip.spell.nameKo}</strong>
-              <span>{tip.spell.slot === 'P' ? '기본 지속 효과' : `${tip.spell.slot} 스킬`}</span>
+              <strong>{tip.name}</strong>
+              <span>{tip.sub}</span>
             </div>
           </div>
-          <p>{tip.spell.descriptionKo}</p>
-          {tip.spell.variants && <p className="muted small">클릭하면 이어지는 스킬을 고를 수 있습니다.</p>}
+          {tip.stats && <p className="tip-stats">{tip.stats}</p>}
+          <p>{tip.body}</p>
+          {tip.note && <p className="muted small">{tip.note}</p>}
         </div>
       )}
 
