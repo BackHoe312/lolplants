@@ -1,6 +1,6 @@
 import type Konva from 'konva'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { setChampion, setItem, setTitle } from '../board/actions'
+import { resetBoard, setChampion, setItem, setTitle } from '../board/actions'
 import { useBoard } from '../board/store'
 import { BoardCanvas } from '../canvas/BoardCanvas'
 import type { Viewport } from '../canvas/coords'
@@ -160,6 +160,17 @@ function EditorReady({ data, notice, onCloseNotice }: { data: GameData; notice?:
         </button>
         <button disabled={!canRedo} onClick={() => useBoard.getState().redo()} title="다시 실행 (Ctrl/⌘+Shift+Z)">
           ↷
+        </button>
+        <button
+          onClick={() => {
+            if (confirm('보드를 초기화할까요? 챔피언·아이템·그림·구조물 상태가 모두 처음으로 돌아갑니다.\n(실행 취소로 되돌릴 수 있습니다)')) {
+              resetBoard(data.map)
+              useBoard.getState().setView({ selection: [] })
+            }
+          }}
+          title="보드 초기화"
+        >
+          초기화
         </button>
         <div className="menu-wrap">
           <button onClick={() => setMenu(!menu)}>저장·공유 ▾</button>

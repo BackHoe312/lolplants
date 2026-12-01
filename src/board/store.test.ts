@@ -1,7 +1,7 @@
 import { beforeEach, expect, it } from 'vitest'
 import mapJson from '../../public/data/map.json'
 import { MapData } from '../data/schema'
-import { addElement, moveToken, setItem } from './actions'
+import { addElement, moveToken, resetBoard, setItem } from './actions'
 import { createEmptyBoard } from './schema'
 import { useBoard } from './store'
 
@@ -48,4 +48,23 @@ it('transient 취소는 원상 복구', () => {
 it('변경 없는 apply 는 기록하지 않음', () => {
   s().apply('없음', () => {})
   expect(s().past).toHaveLength(0)
+})
+
+it('보드 초기화: 제목은 유지, 나머지는 처음으로, 실행 취소 가능', () => {
+  const map = MapData.parse(mapJson)
+  s().apply('제목', (d) => void (d.title = '한타'))
+  moveToken('blue-top', { x: 1, y: 2 })
+  setItem('blue-top', 0, 3071)
+  addElement({ id: 'w', kind: 'ward', wardType: 'stealth', team: 'blue', pos: { x: 0, y: 0 } })
+  s().apply('파괴', (d) => void d.map.destroyed.push('blue-top-t1'))
+  const before = s().doc
+  resetBoard(map)
+  const fresh = createEmptyBoard(map, '16.2.1')
+  expect(s().doc!.title).toBe('한타')
+  expect(s().doc!.tokens).toEqual(fresh.tokens)
+  expect(s().doc!.elements).toEqual([])
+  expect(s().doc!.map).toEqual(fresh.map)
+  s().undo()
+  expect(s().doc!.tokens).toEqual(before!.tokens)
+  expect(s().doc!.elements).toHaveLength(1)
 })

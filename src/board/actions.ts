@@ -1,5 +1,5 @@
-import type { PartialStats, Vec2 } from '../data/schema'
-import type { BoardDoc, BoardElement } from './schema'
+import type { MapData, PartialStats, Vec2 } from '../data/schema'
+import { createEmptyBoard, type BoardDoc, type BoardElement } from './schema'
 import { useBoard } from './store'
 
 const apply = (label: string, recipe: (d: BoardDoc) => void) => useBoard.getState().apply(label, recipe)
@@ -34,3 +34,13 @@ export function toggleStructure(structureId: string) {
   })
 }
 export const toggleTurretRange = () => apply('포탑 사거리', (d) => void (d.map.showTurretRange = !d.map.showTurretRange))
+
+// 제목·id 는 두고 토큰·그림·구조물 상태만 처음으로. 실행 취소 가능
+export function resetBoard(map: MapData) {
+  apply('보드 초기화', (d) => {
+    const empty = createEmptyBoard(map, d.patch)
+    d.tokens = empty.tokens
+    d.elements = []
+    d.map = empty.map
+  })
+}
