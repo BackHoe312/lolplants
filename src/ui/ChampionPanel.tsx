@@ -6,6 +6,8 @@ import type { GameData } from '../data/load'
 import { STAT_KEYS, type StatKey } from '../data/schema'
 import { compare } from '../engine/damage'
 import { computeStats, type ComputedStats } from '../engine/stats'
+import { SKILL_MIME } from '../canvas/BoardCanvas'
+import { STAT_ICON } from './statIcons'
 
 const STAT_LABEL: Record<StatKey, string> = {
   hp: '체력', mp: '마나', ad: '공격력', ap: '주문력', armor: '방어력', mr: '마법 저항력',
@@ -46,6 +48,10 @@ export function ChampionPanel({ token, data, onChangeChampion, onPickItem }: Pro
   const stats = useMemo(() => computeStats(token, champ, data.items, data.rules), [token, champ, data])
   const others = tokens.filter((t) => t.id !== token.id && t.championId && data.champions[t.championId])
   const [targetId, setTargetId] = useState<string>('')
+  const [open, setOpen] = useState<string | null>(null)
+  const openSpell = champ.spells.find((s) => s.slot === open)
+  const dragSkill = (e: React.DragEvent, slot: string, variant?: string) =>
+    e.dataTransfer.setData(SKILL_MIME, JSON.stringify({ tokenId: token.id, slot, variant }))
   const target = others.find((t) => t.id === targetId)
   const vs = target && compare(stats, computeStats(target, data.champions[target.championId!], data.items, data.rules))
 
@@ -88,12 +94,41 @@ export function ChampionPanel({ token, data, onChangeChampion, onPickItem }: Pro
         })}
       </div>
 
+      <h4>스킬 (맵으로 끌어다 놓기)</h4>
+      <div className="skills">
+        {champ.spells.map((sp) => (
+          <img
+            key={sp.slot}
+            src={sp.image}
+            alt={sp.slot}
+            className={open === sp.slot ? 'open' : ''}
+            title={`${sp.slot} · ${sp.nameKo}${sp.variants ? '\n클릭: 이어지는 스킬 보기' : ''}`}
+            draggable
+            onDragStart={(e) => dragSkill(e, sp.slot)}
+            onClick={() => sp.variants && setOpen(open === sp.slot ? null : sp.slot)}
+          />
+        ))}
+      </div>
+      {openSpell?.variants && (
+        <div className="skills variants">
+          {openSpell.variants.map((v) => (
+            <figure key={v.key} draggable onDragStart={(e) => dragSkill(e, openSpell.slot, v.key)} title={`${v.key} (${openSpell.slot} 다음 ${v.key[1]})`}>
+              <img src={v.image} alt={v.key} draggable={false} />
+              <figcaption>{v.key}</figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
+
       <h4>스탯</h4>
       <table className="stats">
         <tbody>
           {statRows(stats).map(([k, v]) => (
             <tr key={k}>
-              <th>{k}</th>
+              <th>
+                <i className="stat-icon" style={STAT_ICON[k]} />
+                {k}
+              </th>
               <td>{v}</td>
             </tr>
           ))}

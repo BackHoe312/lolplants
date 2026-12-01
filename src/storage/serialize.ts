@@ -20,7 +20,7 @@ const rv = (v: Vec2): Vec2 => ({ x: r(v.x), y: r(v.y) })
 function roundElement(e: BoardElement): BoardElement {
   switch (e.kind) {
     case 'skill': {
-      const shape = Object.fromEntries(Object.entries(e.shape).map(([k, v]) => [k, typeof v === 'number' ? r(v) : v]))
+      const shape = e.shape && Object.fromEntries(Object.entries(e.shape).map(([k, v]) => [k, typeof v === 'number' ? r(v) : v]))
       return { ...e, pos: rv(e.pos), rotation: r(e.rotation), shape: shape as typeof e.shape }
     }
     case 'stroke':

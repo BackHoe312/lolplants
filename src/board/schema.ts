@@ -19,10 +19,15 @@ export type ChampionToken = z.infer<typeof ChampionToken>
 const id = z.string().min(1)
 export const SkillElement = z.object({
   id, kind: z.literal('skill'), tokenId: z.string(), championId: z.string(), slot: SkillSlot,
-  shape: SkillShape, pos: Vec2, rotation: z.number(),
+  variant: z.string().optional(), // 하위 스킬 키 (예: 'QW')
+  shape: SkillShape.optional(), // 범위 표시는 당분간 쓰지 않음. 예전 보드 호환용
+  pos: Vec2, rotation: z.number(),
 })
 export const WardElement = z.object({ id, kind: z.literal('ward'), wardType: WardType, team: Team, pos: Vec2 })
-export const PingType = z.enum(['missing', 'danger', 'onMyWay', 'retreat', 'assist'])
+export const PingType = z.enum([
+  'missing', 'danger', 'onMyWay', 'retreat', 'assist',
+  'allIn', 'push', 'hold', 'bait', 'needVision', 'enemyVision', 'visionCleared',
+])
 export type PingType = z.infer<typeof PingType>
 export const PingElement = z.object({ id, kind: z.literal('ping'), pingType: PingType, pos: Vec2 })
 export const StrokeElement = z.object({ id, kind: z.literal('stroke'), points: z.array(z.number()), color: z.string(), width: z.number() })

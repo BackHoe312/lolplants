@@ -178,7 +178,8 @@ interface WardElement extends ElementBase {
   kind: 'ward'; wardType: WardType; team: Team; pos: Vec2;
 }
 
-type PingType = 'missing' | 'danger' | 'onMyWay' | 'retreat' | 'assist';
+type PingType = 'missing' | 'danger' | 'onMyWay' | 'retreat' | 'assist'
+  | 'allIn' | 'push' | 'hold' | 'bait' | 'needVision' | 'enemyVision' | 'visionCleared';
 interface PingElement extends ElementBase {
   kind: 'ping'; pingType: PingType; pos: Vec2;
 }
@@ -411,5 +412,6 @@ const migrations: Record<number, (old: unknown) => unknown> = {
 
 - [ ] `src/engine` (stats, damage, xp) + 인게임 수치 테스트
 - [x] 챔피언 패널: 레벨, 아이템 6칸(아이템 검색), 추가 스탯, 스탯 표, 비교
-- [ ] 평타 사거리 원, 스킬 드래그 배치(범용 도형 + 회전·크기) — 당분간 제외, 데이터 모델의 `skill`·`showAttackRange`는 유지
+- [x] 스킬 아이콘 드래그 배치 (범위 없이 아이콘만, 흐웨이 하위 스킬 QQ·QW… 포함)
+- [ ] 평타 사거리 원, 스킬 범위 도형 — 당분간 제외, 데이터 모델의 `shape`·`showAttackRange`는 유지
 - [x] 패치 불일치 안내 띠

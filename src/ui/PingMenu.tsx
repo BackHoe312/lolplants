@@ -15,14 +15,15 @@ export function PingMenu({ screen, unit, onClose }: { screen: Vec2; unit: Vec2; 
           <button
             key={t}
             className="ping-btn"
-            style={{ left: screen.x + Math.cos(a) * 70, top: screen.y + Math.sin(a) * 70, background: st.color }}
+            title={st.label}
+            style={{ left: screen.x + Math.cos(a) * 105, top: screen.y + Math.sin(a) * 105 }}
             onPointerDown={(e) => {
               e.stopPropagation()
               addElement({ id: newId(), kind: 'ping', pingType: t, pos: unit })
               onClose()
             }}
           >
-            <b>{st.glyph}</b>
+            <img src={st.icon} alt="" />
             <span>{st.label}</span>
           </button>
         )

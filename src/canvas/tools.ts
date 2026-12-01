@@ -2,7 +2,7 @@ import { addElement, toggleStructure } from '../board/actions'
 import { newId, type BoardDoc, type BoardElement } from '../board/schema'
 import { useBoard, type Tool } from '../board/store'
 import type { Vec2 } from '../data/schema'
-import { pixelsToUnits, type Viewport } from './coords'
+import { pixelsToUnits, unitToScreen, type Viewport } from './coords'
 import { simplify } from './simplify'
 
 export type Hit = { type: 'token' | 'element' | 'structure'; id: string } | null
@@ -15,7 +15,7 @@ export interface ToolCtx {
   vp: Viewport
   openChampionPicker(tokenId: string): void
   openPingMenu(screen: Vec2, unit: Vec2): void
-  openTextInput(screen: Vec2, unit: Vec2): void
+  openTextInput(screen: Vec2, unit: Vec2, editId?: string): void
 }
 
 export interface ToolHandler {
@@ -69,6 +69,9 @@ const select: ToolHandler = {
     const { hit, moved } = drag
     drag = null
     store().commitTransient(hit.type === 'token' ? '토큰 이동' : '이동')
+    // 끌지 않고 클릭만 한 텍스트 → 바로 수정
+    const el = hit.type === 'element' ? store().doc!.elements.find((e) => e.id === hit.id) : undefined
+    if (!moved && el?.kind === 'text') return c.openTextInput(unitToScreen(el.pos, c.vp), el.pos, el.id)
     // 끌지 않고 클릭만 한 빈 토큰 → 챔피언 검색
     if (!moved && hit.type === 'token' && !store().doc!.tokens.find((t) => t.id === hit.id)!.championId) {
       c.openChampionPicker(hit.id)
@@ -157,7 +160,13 @@ const arrow: ToolHandler = {
 }
 
 // 누를 때 열면 이어지는 mousedown 이 포커스를 가져가 입력창이 바로 닫힌다
-const text: ToolHandler = { up: (c) => c.openTextInput(c.screen, c.p) }
+const text: ToolHandler = {
+  up(c) {
+    const el = c.hit?.type === 'element' ? store().doc!.elements.find((e) => e.id === c.hit!.id) : undefined
+    if (el?.kind === 'text') c.openTextInput(unitToScreen(el.pos, c.vp), el.pos, el.id)
+    else c.openTextInput(c.screen, c.p)
+  },
+}
 
 const ward: ToolHandler = {
   down(c) {

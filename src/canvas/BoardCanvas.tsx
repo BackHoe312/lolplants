@@ -1,7 +1,7 @@
 import type Konva from 'konva'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Arrow, Circle, Group, Image as KImage, Layer, Line, Rect, Stage, Text } from 'react-konva'
-import type { BoardElement, ChampionToken } from '../board/schema'
+import type { BoardElement, ChampionToken, ElementOf } from '../board/schema'
 import { useBoard } from '../board/store'
 import type { GameData } from '../data/load'
 import type { Vec2 } from '../data/schema'
@@ -10,22 +10,25 @@ import { dispatch, type Hit } from './tools'
 import { PING_STYLE, ROLE_LABEL, TEAM_COLOR, WARD_COLOR } from './styles'
 import { useImage } from './useImage'
 
+export const SKILL_MIME = 'application/x-lolplants-skill'
+
 const TOKEN_R = 380
 // 페이지와 같은 글꼴 (캔버스 기본 Arial 대신)
 const FONT = getComputedStyle(document.documentElement).fontFamily
 // 맵 이미지 아이콘 크기에 맞춘 클릭 반경 (인게임 유닛)
-const STRUCTURE_R = { turret: 260, inhibitor: 280, nexus: 480 } as const
+const STRUCTURE_R = { turret: 165, inhibitor: 165, nexus: 260 } as const
 
 interface Props {
   data: GameData
   onStage(stage: Konva.Stage | null, vp: Viewport | null): void
   openChampionPicker(tokenId: string): void
   openPingMenu(screen: Vec2, unit: Vec2): void
-  openTextInput(screen: Vec2, unit: Vec2): void
+  openTextInput(screen: Vec2, unit: Vec2, editId?: string): void
+  onDropSkill(tokenId: string, slot: string, variant: string | undefined, unit: Vec2): void
   onDropFiles(files: FileList): void
 }
 
-export function BoardCanvas({ data, onStage, openChampionPicker, openPingMenu, openTextInput, onDropFiles }: Props) {
+export function BoardCanvas({ data, onStage, openChampionPicker, openPingMenu, openTextInput, onDropSkill, onDropFiles }: Props) {
   const doc = useBoard((s) => s.doc)!
   const view = useBoard((s) => s.view)
   const setView = useBoard((s) => s.setView)
@@ -114,10 +117,16 @@ export function BoardCanvas({ data, onStage, openChampionPicker, openPingMenu, o
 
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault()
-    if (e.dataTransfer.files.length) onDropFiles(e.dataTransfer.files)
+    if (e.dataTransfer.files.length) return onDropFiles(e.dataTransfer.files)
+    const skill = e.dataTransfer.getData(SKILL_MIME)
+    if (!skill || !size.width) return
+    const { tokenId, slot, variant } = JSON.parse(skill)
+    const rect = boxRef.current!.getBoundingClientRect()
+    onDropSkill(tokenId, slot, variant, screenToUnit({ x: e.clientX - rect.left, y: e.clientY - rect.top }, vp))
   }
 
   const t = rootTransform(vp)
+  const img = data.map.imageBounds
   const sel = new Set(view.selection)
   const destroyed = new Set(doc.map.destroyed)
   const cursor = space ? 'grab' : view.tool === 'select' ? 'default' : 'crosshair'
@@ -138,7 +147,7 @@ export function BoardCanvas({ data, onStage, openChampionPicker, openPingMenu, o
           {/* 1. map: 클릭을 받지 않는 배경 */}
           <Layer listening={false}>
             <Rect x={-10000} y={-10000} width={1e5} height={1e5} fill="#0b1210" />
-            <Group {...t}>{mapImg && <KImage image={mapImg} x={0} y={mapSize} width={mapSize} height={mapSize} scaleY={-1} />}</Group>
+            <Group {...t}>{mapImg && <KImage image={mapImg} x={img.min.x} y={img.max.y} width={img.max.x - img.min.x} height={img.max.y - img.min.y} scaleY={-1} />}</Group>
           </Layer>
           <Layer>
             <Group {...t}>
@@ -148,8 +157,8 @@ export function BoardCanvas({ data, onStage, openChampionPicker, openPingMenu, o
                 const r = STRUCTURE_R[s.type]
                 return (
                   <Group key={s.id} x={s.pos.x} y={s.pos.y} hit={{ type: 'structure', id: s.id }}>
-                    <Circle radius={r} fill={dead ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.001)'} stroke={dead ? '#9ca3af' : undefined} strokeWidth={30} />
-                    {dead && <Line points={[-r * 0.6, -r * 0.6, r * 0.6, r * 0.6, 0, 0, -r * 0.6, r * 0.6, r * 0.6, -r * 0.6]} stroke="#e5e7eb" strokeWidth={50} />}
+                    <Circle radius={r} fill={dead ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.001)'} stroke={dead ? '#9ca3af' : undefined} strokeWidth={20} />
+                    {dead && <Line points={[-r * 0.6, -r * 0.6, r * 0.6, r * 0.6, 0, 0, -r * 0.6, r * 0.6, r * 0.6, -r * 0.6]} stroke="#e5e7eb" strokeWidth={30} />}
                   </Group>
                 )
               })}
@@ -175,7 +184,7 @@ export function BoardCanvas({ data, onStage, openChampionPicker, openPingMenu, o
           <Layer>
             <Group {...t}>
               {doc.elements.map((e) => (
-                <ElementNode key={e.id} el={e} selected={sel.has(e.id)} />
+                <ElementNode key={e.id} el={e} selected={sel.has(e.id)} data={data} />
               ))}
             </Group>
           </Layer>
@@ -209,7 +218,7 @@ function TokenNode({ token, selected, image }: { token: ChampionToken; selected:
   )
 }
 
-function ElementNode({ el, selected }: { el: BoardElement; selected: boolean }) {
+function ElementNode({ el, selected, data }: { el: BoardElement; selected: boolean; data: GameData }) {
   const hit = { type: 'element', id: el.id } as const
   const glow = selected ? { shadowColor: '#fff', shadowBlur: 12, shadowOpacity: 1 } : {}
   switch (el.kind) {
@@ -231,16 +240,42 @@ function ElementNode({ el, selected }: { el: BoardElement; selected: boolean }) 
           <Circle radius={150} fill={WARD_COLOR[el.wardType]} stroke={selected ? '#fff' : TEAM_COLOR[el.team]} strokeWidth={50} />
         </Group>
       )
-    case 'ping': {
-      const st = PING_STYLE[el.pingType]
-      return (
-        <Group x={el.pos.x} y={el.pos.y} scaleY={-1} hit={hit}>
-          <Circle radius={300} fill={st.color} opacity={0.9} stroke={selected ? '#fff' : '#000'} strokeWidth={40} />
-          <Text text={st.glyph} fontSize={380} fontStyle="bold" fill="#111" width={600} offsetX={300} offsetY={190} align="center" />
-        </Group>
-      )
-    }
+    case 'ping':
+      return <PingNode el={el} selected={selected} />
     case 'skill':
-      return null // ponytail: 스킬 범위 표시는 당분간 제외. 데이터 모델은 유지
+      return <SkillNode el={el} selected={selected} data={data} />
   }
+}
+
+const ICON = 520
+
+function PingNode({ el, selected }: { el: ElementOf<'ping'>; selected: boolean }) {
+  const img = useImage(PING_STYLE[el.pingType].icon)
+  return (
+    <Group x={el.pos.x} y={el.pos.y} scaleY={-1} hit={{ type: 'element', id: el.id }}>
+      {selected && <Circle radius={ICON * 0.6} stroke="#fff" strokeWidth={30} />}
+      {img ? <KImage image={img} x={-ICON / 2} y={-ICON / 2} width={ICON} height={ICON} /> : <Circle radius={ICON / 3} fill="#fff" />}
+    </Group>
+  )
+}
+
+// 스킬은 범위 없이 아이콘만 놓는다. 팀 색 테두리로 어느 쪽 스킬인지 구분
+function SkillNode({ el, selected, data }: { el: ElementOf<'skill'>; selected: boolean; data: GameData }) {
+  const spell = data.champions[el.championId]?.spells.find((s) => s.slot === el.slot)
+  const image = (el.variant && spell?.variants?.find((v) => v.key === el.variant)?.image) || spell?.image
+  const img = useImage(image)
+  const team = el.tokenId.startsWith('red') ? 'red' : 'blue'
+  const half = ICON / 2
+  return (
+    <Group x={el.pos.x} y={el.pos.y} scaleY={-1} hit={{ type: 'element', id: el.id }}>
+      <Rect x={-half} y={-half} width={ICON} height={ICON} cornerRadius={60} fill="#111" />
+      {img && (
+        <Group clipFunc={(ctx) => ctx.roundRect(-half, -half, ICON, ICON, 60)}>
+          <KImage image={img} x={-half} y={-half} width={ICON} height={ICON} />
+        </Group>
+      )}
+      <Rect x={-half} y={-half} width={ICON} height={ICON} cornerRadius={60} stroke={selected ? '#fff' : TEAM_COLOR[team]} strokeWidth={selected ? 50 : 40} />
+      {el.variant && <Text text={el.variant} fontFamily={FONT} fontSize={150} fontStyle="bold" fill="#fff" shadowColor="#000" shadowBlur={20} x={-half + 30} y={half - 170} />}
+    </Group>
+  )
 }

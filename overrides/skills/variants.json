@@ -1,0 +1,9 @@
+{
+  "_note": "챔피언 id → 하위 스킬. 아이콘은 CommunityDragon 게임 파일의 iconBase + 키(소문자) + .png",
+  "Hwei": {
+    "iconBase": "https://raw.communitydragon.org/latest/game/assets/characters/hwei/hud/icons2d/hwei",
+    "Q": ["QQ", "QW", "QE"],
+    "W": ["WQ", "WW", "WE"],
+    "E": ["EQ", "EW", "EE"]
+  }
+}

@@ -1,10 +1,19 @@
 export const TEAM_COLOR = { blue: '#3b82f6', red: '#ef4444' } as const
 export const ROLE_LABEL = { top: 'TOP', jungle: 'JG', mid: 'MID', bot: 'BOT', support: 'SUP' } as const
 export const WARD_COLOR = { stealth: '#facc15', control: '#ec4899', farsight: '#60a5fa' } as const
+// 인게임 핑 아이콘 (CommunityDragon 게임 파일). 순서 = 핑 휠 순서
+const PING_BASE = 'https://raw.communitydragon.org/latest/game/assets/ux/minimap/pings/'
 export const PING_STYLE = {
-  missing: { glyph: '?', color: '#facc15', label: '적 사라짐' },
-  danger: { glyph: '!', color: '#ef4444', label: '위험' },
-  onMyWay: { glyph: '➜', color: '#3b82f6', label: '지원 감' },
-  retreat: { glyph: '↩', color: '#a855f7', label: '후퇴' },
-  assist: { glyph: '✚', color: '#22c55e', label: '도움 필요' },
+  missing: { label: '적 사라짐', icon: `${PING_BASE}mia_new.png` },
+  danger: { label: '위험', icon: `${PING_BASE}caution.png` },
+  onMyWay: { label: '가는 중', icon: `${PING_BASE}on_my_way_new.png` },
+  retreat: { label: '후퇴', icon: `${PING_BASE}retreat.png` },
+  assist: { label: '도움 요청', icon: `${PING_BASE}assist.png` },
+  allIn: { label: '올인', icon: `${PING_BASE}all_in.png` },
+  push: { label: '밀기', icon: `${PING_BASE}push.png` },
+  hold: { label: '대기', icon: `${PING_BASE}hold.png` },
+  bait: { label: '미끼', icon: `${PING_BASE}bait.png` },
+  needVision: { label: '시야 필요', icon: `${PING_BASE}need_ward.png` },
+  enemyVision: { label: '적 시야 있음', icon: `${PING_BASE}area_is_warded_small_red_new.png` },
+  visionCleared: { label: '시야 정리됨', icon: `${PING_BASE}cleared.png` },
 } as const

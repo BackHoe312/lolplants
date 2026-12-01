@@ -1,11 +1,12 @@
 import type Konva from 'konva'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { resetBoard, setChampion, setItem, setTitle } from '../board/actions'
+import { addElement, resetBoard, setChampion, setItem, setTitle } from '../board/actions'
+import { newId } from '../board/schema'
 import { useBoard } from '../board/store'
 import { BoardCanvas } from '../canvas/BoardCanvas'
 import type { Viewport } from '../canvas/coords'
 import type { GameData } from '../data/load'
-import type { Vec2 } from '../data/schema'
+import type { SkillSlot, Vec2 } from '../data/schema'
 import { readBoardFile, saveBoardFile, download } from '../storage/file'
 import { boardLink, LINK_WARN_LENGTH } from '../storage/link'
 import { loadBoardRaw, saveBoard } from '../storage/local'
@@ -58,7 +59,7 @@ function EditorReady({ data, notice, onCloseNotice }: { data: GameData; notice?:
   const selection = useBoard((s) => s.view.selection)
   const [picker, setPicker] = useState<Picker>(null)
   const [ping, setPing] = useState<{ screen: Vec2; unit: Vec2 } | null>(null)
-  const [textAt, setTextAt] = useState<{ screen: Vec2; unit: Vec2 } | null>(null)
+  const [textAt, setTextAt] = useState<{ screen: Vec2; unit: Vec2; editId?: string } | null>(null)
   const [help, setHelp] = useState(false)
   const [menu, setMenu] = useState(false)
   const [toast, setToast] = useState('')
@@ -122,6 +123,15 @@ function EditorReady({ data, notice, onCloseNotice }: { data: GameData; notice?:
     setChampion(tokenId, championId, hasSkills && prev !== championId && confirm('이 챔피언이 맵에 놓은 스킬도 지울까요?'))
     useBoard.getState().setView({ selection: [tokenId] })
     setPicker(null)
+  }
+
+  const onDropSkill = (tokenId: string, slot: string, variant: string | undefined, pos: Vec2) => {
+    const token = doc.tokens.find((t) => t.id === tokenId)
+    const champ = token?.championId ? data.champions[token.championId] : undefined
+    if (!champ?.spells.some((s) => s.slot === slot)) return
+    const el = { id: newId(), kind: 'skill' as const, tokenId, championId: champ.id, slot: slot as SkillSlot, ...(variant ? { variant } : {}), pos, rotation: 0 }
+    addElement(el)
+    useBoard.getState().setView({ selection: [el.id], tool: 'select' })
   }
 
   const onDropFiles = async (files: FileList) => {
@@ -201,11 +211,12 @@ function EditorReady({ data, notice, onCloseNotice }: { data: GameData; notice?:
             onStage={useCallback((st, vp) => void (stage.current = { stage: st, vp }), [])}
             openChampionPicker={useCallback((tokenId) => setPicker({ kind: 'champion', tokenId }), [])}
             openPingMenu={useCallback((screen, unit) => setPing({ screen, unit }), [])}
-            openTextInput={useCallback((screen, unit) => setTextAt({ screen, unit }), [])}
+            openTextInput={useCallback((screen, unit, editId) => setTextAt({ screen, unit, editId }), [])}
+            onDropSkill={onDropSkill}
             onDropFiles={onDropFiles}
           />
           {ping && <PingMenu {...ping} onClose={() => setPing(null)} />}
-          {textAt && <TextInput key={`${textAt.unit.x},${textAt.unit.y}`} {...textAt} onClose={() => setTextAt(null)} />}
+          {textAt && <TextInput key={textAt.editId ?? `${textAt.unit.x},${textAt.unit.y}`} {...textAt} onClose={() => setTextAt(null)} />}
         </div>
         {selectedToken ? (
           <ChampionPanel

@@ -34,6 +34,7 @@ const [champFull, itemJson, meraki] = await Promise.all([
 // ---- 챔피언
 const skillPresets = stripNote(await readJson('overrides/skills/presets.json')) as Record<string, Record<string, unknown>>
 const champOverrides = await readJson('overrides/champions/overrides.json')
+const skillVariants = stripNote(await readJson('overrides/skills/variants.json')) as Record<string, Record<string, any>>
 const RESOURCE: Record<string, ChampionData['resource']> = { 마나: 'mana', 기력: 'energy', 없음: 'none', '': 'none' }
 const SLOTS = ['Q', 'W', 'E', 'R'] as const
 
@@ -49,6 +50,9 @@ for (const c of Object.values<any>(champFull.data)) {
       image: `${base}/img/spell/${sp.image.full}`,
       ...(r ? { range: r } : {}),
       ...(skillPresets[c.id]?.[SLOTS[i]] ? { shape: skillPresets[c.id][SLOTS[i]] } : {}),
+      ...(skillVariants[c.id]?.[SLOTS[i]]
+        ? { variants: skillVariants[c.id][SLOTS[i]].map((key: string) => ({ key, image: `${skillVariants[c.id].iconBase}${key.toLowerCase()}.png` })) }
+        : {}),
     } as SpellData
   })
   const champ: ChampionData = {

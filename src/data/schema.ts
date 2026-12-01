@@ -54,6 +54,8 @@ export const SpellData = z.object({
   image: z.string(),
   range: z.number().positive().optional(),
   shape: SkillShape.optional(),
+  // 흐웨이처럼 스킬 하나에서 다른 키로 갈라지는 하위 스킬 (예: Q → QQ·QW·QE)
+  variants: z.array(z.object({ key: z.string(), image: z.string() })).optional(),
 })
 export type SpellData = z.infer<typeof SpellData>
 
@@ -109,6 +111,7 @@ export const Structure = z.object({
 export type Structure = z.infer<typeof Structure>
 
 export const MapData = z.object({
+  imageBounds: z.object({ min: Vec2, max: Vec2 }), // 맵 이미지가 덮는 인게임 범위
   structures: z.array(Structure),
   objectives: z.array(z.object({ id: z.string(), type: z.enum(['dragon', 'baron', 'grubs', 'camp']), pos: Vec2 })),
   defaultTokenPos: z.record(Team, z.record(Role, Vec2)),
